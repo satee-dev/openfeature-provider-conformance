@@ -71,7 +71,7 @@
               "retryAfter": {
                 "description": "The Retry-After header sent with status.",
                 "oneOf": [
-                  { "type": "string", "pattern": "^[\\x20-\\x7E]*$", "description": "Sent exactly as written." },
+                  { "type": "string", "pattern": "^(?:[\\x21-\\x7E](?:[\\x20-\\x7E]*[\\x21-\\x7E])?)?$", "description": "Sent exactly as written." },
                   {
                     "type": "object",
                     "description": "Sent as an IMF-fixdate this many seconds after the virtual time of the response; negative is in the past. The response must fall on a whole virtual second.",
