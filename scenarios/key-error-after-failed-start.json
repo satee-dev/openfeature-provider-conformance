@@ -1,0 +1,112 @@
+{
+  "id": "key-error-after-failed-start",
+  "title": "A 404 after a failed startup is logged though the status stays ERROR",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "status": 503
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "min": 5,
+      "max": 6
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY",
+          "optional": true
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "not-ready"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "status": 404
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "min": 1,
+      "max": 2
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "key-not-found"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    }
+  ]
+}

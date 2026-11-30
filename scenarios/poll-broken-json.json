@@ -1,0 +1,243 @@
+{
+  "id": "poll-broken-json",
+  "title": "A file that is not JSON is rejected once and the held flags stay",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json",
+        "headers": {
+          "User-Agent": {
+            "pattern": "^satee-openfeature-[a-z0-9]+/[0-9][0-9A-Za-z.+-]*$"
+          }
+        },
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "broken/truncated.json",
+        "etag": "\"r43-truncated\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "headers": {
+          "If-None-Match": "\"r42\""
+        }
+      }
+    },
+    {
+      "step": "expectStatus",
+      "status": "STALE",
+      "requires": [
+        "status",
+        "stale"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_STALE"
+        }
+      ],
+      "requires": [
+        "events",
+        "stale"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "warn",
+          "category": "file-rejected"
+        },
+        {
+          "level": "warn",
+          "category": "stale"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "STATIC",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "STALE",
+      "requires": [
+        "status",
+        "stale"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "STATIC",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r43.json",
+        "etag": "\"r43\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        },
+        {
+          "type": "PROVIDER_CONFIGURATION_CHANGED",
+          "flagsChanged": [
+            "beta-banner",
+            "dark-mode"
+          ]
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "info",
+          "category": "recovered"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    }
+  ]
+}

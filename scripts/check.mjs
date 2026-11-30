@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 
@@ -10,6 +10,12 @@ const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 
+const validators = new Map();
+function compiled(schemaPath) {
+  if (!validators.has(schemaPath)) validators.set(schemaPath, ajv.compile(readJson(schemaPath)));
+  return validators.get(schemaPath);
+}
+
 function validate(dataPath, schemaPath) {
   let data;
   try {
@@ -18,7 +24,7 @@ function validate(dataPath, schemaPath) {
     fail(dataPath, error.message);
     return null;
   }
-  const check = ajv.compile(readJson(schemaPath));
+  const check = compiled(schemaPath);
   if (check(data)) return data;
   for (const e of check.errors) fail(dataPath, `${e.instancePath || "/"} ${e.message}`);
   return null;
@@ -166,12 +172,63 @@ function checkFlagFiles() {
   }
 }
 
+const ASSERTION_CAPABILITY = { expectStatus: "status", expectEvents: "events", expectLogs: "logs" };
+
+function needsStale(step) {
+  if (step.step === "expectStatus") return step.status === "STALE";
+  if (step.step === "expectEvents") return step.events.some((event) => event.type === "PROVIDER_STALE");
+  return false;
+}
+
+function checkStep(where, step, path) {
+  const needed = ASSERTION_CAPABILITY[step.step];
+  if (needed && !step.requires.includes(needed)) fail(where, `${step.step} must require ${needed}`);
+  if (needsStale(step) && !step.requires.includes("stale")) fail(where, "a step that expects STALE must require stale");
+  if (step.step === "serve" && step.file && !existsSync(join(root, "fixtures/flag-files", step.file.fixture))) {
+    fail(where, `fixture ${step.file.fixture} does not exist`);
+  }
+  if (step.step !== "expectRequests") return;
+  if (step.min !== undefined && step.min > step.max) fail(where, "min is above max");
+  if (step.each?.path !== undefined && step.each.path !== path) fail(where, `path should be ${path}, from sdkKey`);
+  for (const value of Object.values(step.each?.headers ?? {})) {
+    if (typeof value !== "object") continue;
+    try {
+      new RegExp(value.pattern);
+    } catch {
+      fail(where, `${value.pattern} is not a regular expression`);
+    }
+  }
+}
+
+function checkScenarios() {
+  const { capabilities } = readJson("capabilities.json");
+  const schema = readJson("schema/scenarios.schema.json");
+  const tags = Object.keys(capabilities).sort().join();
+  if (tags !== [...schema.$defs.capabilities.items.enum].sort().join()) {
+    fail("capabilities.json", "names differ from the capabilities in schema/scenarios.schema.json");
+  }
+  const files = readdirSync(join(root, "scenarios")).filter((f) => f.endsWith(".json"));
+  if (files.length === 0) fail("scenarios", "no scenarios");
+  for (const file of files) {
+    const scenario = validate(`scenarios/${file}`, "schema/scenarios.schema.json");
+    if (!scenario) continue;
+    if (`${scenario.id}.json` !== file) fail(`scenarios/${file}`, "id must equal the file name");
+    const key = classifyKey({ option: scenario.sdkKey });
+    if (key.outcome !== "accepted") {
+      fail(`scenarios/${file}`, "sdkKey must be a valid server key");
+      continue;
+    }
+    scenario.steps.forEach((step, index) => checkStep(`scenarios/${file} step ${index + 1}`, step, key.path));
+  }
+}
+
 checkKeyVectors();
 checkPathIdVectors();
 checkFlagFiles();
+checkScenarios();
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
   process.exit(1);
 }
-console.log("All vectors and fixtures check out.");
+console.log("All vectors, fixtures and scenarios check out.");

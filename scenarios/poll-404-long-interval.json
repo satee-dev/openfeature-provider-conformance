@@ -1,0 +1,74 @@
+{
+  "id": "poll-404-long-interval",
+  "title": "After a 404, a poll interval longer than a minute is kept",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "options": {
+    "pollIntervalMs": 120000
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json",
+        "headers": {
+          "User-Agent": {
+            "pattern": "^satee-openfeature-[a-z0-9]+/[0-9][0-9A-Za-z.+-]*$"
+          }
+        },
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "serve",
+      "status": 404
+    },
+    {
+      "step": "advance",
+      "ms": 120000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 119999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    }
+  ]
+}

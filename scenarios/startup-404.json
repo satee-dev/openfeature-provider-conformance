@@ -1,0 +1,116 @@
+{
+  "id": "startup-404",
+  "title": "A 404 ends startup at once and slows polling to once a minute",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "status": 404
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json",
+        "headers": {
+          "User-Agent": {
+            "pattern": "^satee-openfeature-[a-z0-9]+/[0-9][0-9A-Za-z.+-]*$"
+          }
+        },
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY",
+          "optional": true
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "key-not-found"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 59999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    }
+  ]
+}

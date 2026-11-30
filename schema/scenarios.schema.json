@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/scenarios.schema.json",
+  "title": "HTTP scenario",
+  "description": "One provider, one fake flag server and one virtual clock, driven step by step. Time moves only on advance. After every step the harness lets all work that is due at the current virtual time finish before the next step runs.",
+  "type": "object",
+  "required": ["id", "title", "sdkKey", "steps"],
+  "additionalProperties": false,
+  "$defs": {
+    "capabilities": {
+      "description": "Capabilities from capabilities.json this step needs. A harness without one of them reports the step as skipped.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["status", "events", "stale", "logs"] }
+    },
+    "etag": { "type": "string", "pattern": "^\"[\\x21\\x23-\\x7e]+\"$" },
+    "headerValue": {
+      "oneOf": [
+        { "type": "string", "description": "The header has exactly this value." },
+        {
+          "type": "object",
+          "description": "The header's value matches this regular expression.",
+          "required": ["pattern"],
+          "additionalProperties": false,
+          "properties": { "pattern": { "type": "string" } }
+        }
+      ]
+    },
+    "status": { "enum": ["NOT_READY", "READY", "STALE", "ERROR", "FATAL"] },
+    "errorCode": { "enum": ["PROVIDER_NOT_READY", "FLAG_NOT_FOUND", "TYPE_MISMATCH", "GENERAL"] },
+    "flagKey": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  },
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Equals the file name without .json." },
+    "title": { "type": "string", "minLength": 1 },
+    "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset." },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "pollIntervalMs": { "type": "integer", "minimum": 1 } }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["step"],
+        "properties": { "step": { "enum": ["serve", "start", "advance", "expectStartup", "expectRequests", "evaluate", "expectStatus", "expectEvents", "expectLogs"] } },
+        "oneOf": [
+          {
+            "description": "From now on the server answers every request this way, until the next serve. A file is answered 304 with no body when the request's If-None-Match equals its ETag, otherwise 200 with the fixture's bytes, its ETag and Content-Type: application/json. A status is answered with that code and an empty body. Hang accepts the request and never answers.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "serve" },
+              "file": {
+                "type": "object",
+                "required": ["fixture", "etag"],
+                "additionalProperties": false,
+                "properties": {
+                  "fixture": { "type": "string", "description": "A path under fixtures/flag-files/." },
+                  "etag": { "$ref": "#/$defs/etag" }
+                }
+              },
+              "status": { "type": "integer", "enum": [403, 404, 429, 500, 502, 503] },
+              "hang": { "const": true }
+            },
+            "oneOf": [{ "required": ["file"], "properties": { "file": true } }, { "required": ["status"], "properties": { "status": true } }, { "required": ["hang"], "properties": { "hang": true } }]
+          },
+          {
+            "description": "Create the provider with sdkKey and options, and hand it to the OpenFeature SDK. Do not wait for startup to end.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": { "step": { "const": "start" } }
+          },
+          {
+            "description": "Move the virtual clock forward by ms, firing every timer that falls due on the way in order.",
+            "required": ["step", "ms"],
+            "additionalProperties": false,
+            "properties": { "step": { "const": "advance" }, "ms": { "type": "integer", "minimum": 1 } }
+          },
+          {
+            "description": "Whether startup has ended, that is whether the call that hands the provider to the SDK and waits for it has returned.",
+            "required": ["step", "completed"],
+            "additionalProperties": false,
+            "properties": { "step": { "const": "expectStartup" }, "completed": { "type": "boolean" } }
+          },
+          {
+            "description": "The requests the server received since the previous expectRequests (or since start): exactly count, or between min and max. Every one of them matches each. Header names are case-insensitive.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "expectRequests" },
+              "count": { "type": "integer", "minimum": 0 },
+              "min": { "type": "integer", "minimum": 0 },
+              "max": { "type": "integer", "minimum": 1 },
+              "each": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "path": { "type": "string", "description": "The request is a GET of this path with no query string." },
+                  "headers": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/headerValue" } },
+                  "absentHeaders": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                }
+              }
+            },
+            "oneOf": [{ "required": ["count"], "properties": { "count": true } }, { "required": ["min", "max"], "properties": { "min": true, "max": true } }]
+          },
+          {
+            "description": "Evaluate flag with the typed method and the caller's default, and compare the evaluation details. A key left out of expect must be absent from the details or empty.",
+            "required": ["step", "flag", "type", "default", "expect"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "evaluate" },
+              "flag": { "$ref": "#/$defs/flagKey" },
+              "type": { "enum": ["boolean", "string", "number", "object"] },
+              "default": {},
+              "expect": {
+                "type": "object",
+                "required": ["value", "reason"],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {},
+                  "variant": { "enum": ["on", "off"] },
+                  "reason": { "enum": ["STATIC", "DISABLED", "ERROR"] },
+                  "errorCode": { "$ref": "#/$defs/errorCode" }
+                }
+              }
+            }
+          },
+          {
+            "description": "The provider's status now.",
+            "required": ["step", "status", "requires"],
+            "additionalProperties": false,
+            "properties": { "step": { "const": "expectStatus" }, "status": { "$ref": "#/$defs/status" }, "requires": { "$ref": "#/$defs/capabilities" } }
+          },
+          {
+            "description": "The events delivered since the previous expectEvents (or since start), in any order. An optional event may or may not have been delivered; every other one was delivered exactly once, and no event outside the list was. Details left out of an entry are not compared, except that errorCode is compared when given and flagsChanged as a set.",
+            "required": ["step", "events", "requires"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "expectEvents" },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["type"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "enum": ["PROVIDER_READY", "PROVIDER_STALE", "PROVIDER_ERROR", "PROVIDER_CONFIGURATION_CHANGED"] },
+                    "errorCode": { "$ref": "#/$defs/errorCode" },
+                    "flagsChanged": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/flagKey" } },
+                    "optional": { "const": true }
+                  }
+                }
+              },
+              "requires": { "$ref": "#/$defs/capabilities" }
+            }
+          },
+          {
+            "description": "The lines logged at info, warn or error since the previous expectLogs (or since start), in any order, by level and category. Debug lines are not compared. Independently of this step, no line at any level, in any scenario, may contain the key, its body, the path ID or the request path.",
+            "required": ["step", "lines", "requires"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "expectLogs" },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["level", "category"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "level": { "enum": ["info", "warn", "error"] },
+                    "category": { "enum": ["not-ready", "key-not-found", "request-refused", "stale", "file-rejected", "recovered"] }
+                  }
+                }
+              },
+              "requires": { "$ref": "#/$defs/capabilities" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "id": "poll-interval-option",
+  "title": "A configured poll interval sets when the next poll fires",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "options": {
+    "pollIntervalMs": 20000
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json",
+        "headers": {
+          "User-Agent": {
+            "pattern": "^satee-openfeature-[a-z0-9]+/[0-9][0-9A-Za-z.+-]*$"
+          }
+        },
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 19999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "headers": {
+          "If-None-Match": "\"r42\""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "id": "startup-request-hangs",
+  "title": "A request that never answers does not hold startup past 5 s",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "hang": true
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStartup",
+      "completed": false
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY",
+          "optional": true
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "not-ready"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    }
+  ]
+}
