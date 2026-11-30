@@ -1,0 +1,143 @@
+{
+  "id": "startup-retry-after-past-wait",
+  "title": "A Retry-After past the startup wait sends no retry within startup, and the first poll waits for it",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "status": 503,
+      "retryAfter": "20"
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStartup",
+      "completed": false
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY",
+          "optional": true
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "not-ready"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 14999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "info",
+          "category": "recovered"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    }
+  ]
+}

@@ -32,6 +32,9 @@ Whether a seam is public or test-only is the provider's call. The harness needs 
   poll interval, the slower interval after a `404` or `403`, and the HTTP request timeout. The timeout must run on that
   clock, not on the HTTP library's own timeout option: a request that hangs times out when the virtual clock passes
   5 s, not after 5 real seconds.
+  The provider also reads the current time from that clock when it works out the wait an HTTP-date `Retry-After` asks
+  for. The virtual clock's wall time starts at a whole second, and the fake server writes a `retryAfter` given as
+  `dateInSeconds` as an IMF-fixdate that many seconds after the clock's time when it answers.
 - **Supply the logger.** The harness captures every line with its level and message, and tells each line's category
   (one of the categories in SPEC.md's logging table) by a stable message prefix, a field, or a lookup it keeps.
   Scenarios compare categories, never wording.

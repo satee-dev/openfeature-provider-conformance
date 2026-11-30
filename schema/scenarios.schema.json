@@ -53,7 +53,7 @@
         "properties": { "step": { "enum": ["serve", "start", "advance", "expectStartup", "expectRequests", "evaluate", "expectStatus", "expectEvents", "expectLogs"] } },
         "oneOf": [
           {
-            "description": "From now on the server answers every request this way, until the next serve. A file is answered 304 with no body when the request's If-None-Match equals its ETag, otherwise 200 with the fixture's bytes, its ETag and Content-Type: application/json. A status is answered with that code and an empty body. Hang accepts the request and never answers.",
+            "description": "From now on the server answers every request this way, until the next serve. A file is answered 304 with no body when the request's If-None-Match equals its ETag, otherwise 200 with the fixture's bytes, its ETag and Content-Type: application/json. A status is answered with that code and an empty body, and with a Retry-After header when retryAfter is given. Hang accepts the request and never answers.",
             "required": ["step"],
             "additionalProperties": false,
             "properties": {
@@ -68,9 +68,22 @@
                 }
               },
               "status": { "type": "integer", "enum": [403, 404, 429, 500, 502, 503] },
+              "retryAfter": {
+                "description": "The Retry-After header sent with status.",
+                "oneOf": [
+                  { "type": "string", "description": "Sent exactly as written." },
+                  {
+                    "type": "object",
+                    "description": "Sent as an IMF-fixdate this many seconds after the virtual time of the response; negative is in the past.",
+                    "required": ["dateInSeconds"],
+                    "additionalProperties": false,
+                    "properties": { "dateInSeconds": { "type": "integer" } }
+                  }
+                ]
+              },
               "hang": { "const": true }
             },
-            "oneOf": [{ "required": ["file"], "properties": { "file": true } }, { "required": ["status"], "properties": { "status": true } }, { "required": ["hang"], "properties": { "hang": true } }]
+            "oneOf": [{ "required": ["file"], "properties": { "file": true, "retryAfter": false } }, { "required": ["status"], "properties": { "status": true } }, { "required": ["hang"], "properties": { "hang": true, "retryAfter": false } }]
           },
           {
             "description": "Create the provider with sdkKey and options, and hand it to the OpenFeature SDK. Do not wait for startup to end.",

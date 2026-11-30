@@ -32,7 +32,8 @@ as every other rule on this page still holds.
 | Shortest poll interval                    | 1 s; a shorter configured value is raised to 1 s         | owner decision, 2026-11-30  |
 | HTTP request timeout                      | 5 s, from sending the request to the end of the body     | owner decision, 2026-11-30  |
 | Poll interval after a `404` or `403`      | 60 s, or the poll interval if that is longer             | owner (60 s); owner decision, 2026-11-30 (the longer interval) |
-| Poll interval after a `429` or `5xx`      | the poll interval; `Retry-After` is not read             | owner decision, 2026-11-30  |
+| Poll interval after a `429` or `503`      | the poll interval, or longer if `Retry-After` asks for it (see Retry-After) | owner decision, 2026-11-30  |
+| Poll interval after any other `5xx`       | the poll interval; `Retry-After` is not read             | owner decision, 2026-11-30  |
 | User-Agent                                | `satee-openfeature-<language>/<version>`                 | owner                                  |
 | Edge cache lifetime                       | about 60 s                                               | contract (informational, no provider behavior depends on it) |
 
@@ -107,8 +108,9 @@ the same revision as the one held but different flags is unspecified.
 
 - Startup begins when the host sets the provider. It ends as soon as a file is accepted, or when the startup wait
   (5 s) runs out, whichever comes first. The host's wait for the provider never raises. Source: owner.
-- While startup runs, a failed attempt is retried one retry interval (1 s) after it finished. Source: owner decision,
-  2026-11-30.
+- While startup runs, a failed attempt is retried one retry interval (1 s) after it finished, or later when a `429` or
+  `503` asks for it with `Retry-After` (see Retry-After). A retry that would fall after the wait runs out is not sent
+  within startup. Source: owner decision, 2026-11-30.
 - A `404` or `403` ends startup at once, with no retry inside the wait. Source: owner decision, 2026-11-30.
 - A request still in flight when the wait runs out does not hold startup open. It takes the place of the first poll:
   when it finishes, its outcome is handled as a poll, and no other request starts before then. Source: owner (bounded
@@ -136,10 +138,30 @@ the end of the request is an owner decision, 2026-11-30.
 | `200` rejected, or `304` for a rejected file   | kept                       | failure      | poll interval                    |
 | `404`                                          | kept                       | key error    | 60 s, or poll interval if longer |
 | `403`                                          | kept                       | key error    | 60 s, or poll interval if longer |
-| `429`, any `5xx`, any other status             | kept                       | failure      | poll interval                    |
+| `429` or `503`                                 | kept                       | failure      | poll interval, or later by `Retry-After` |
+| any other `5xx`, any other status              | kept                       | failure      | poll interval                    |
 | timeout or network error                       | kept                       | failure      | poll interval                    |
 
 The same rejected file served again (same `ETag`) is still a failure. Source: owner.
+
+### Retry-After
+
+A `429` or `503` may carry a `Retry-After` header asking the provider to wait before its next request. Source: owner
+decision, 2026-11-30, for this whole section.
+
+- The provider reads it in both forms HTTP defines: a whole number of seconds (digits only, such as `120`), or an
+  HTTP-date in the IMF-fixdate form (such as `Mon, 30 Nov 2026 00:00:30 GMT`), whose wait is that date minus the
+  provider's current time.
+- The next request is sent after the longer of the usual delay (the poll interval, or the retry interval during
+  startup) and the `Retry-After` wait, but never later than the key-error back-off: 60 s, or the poll interval if that
+  is longer. A wait above that, however large, is cut to it.
+- A wait shorter than the usual delay, including `0` and a date in the past, changes nothing.
+- A missing or invalid header changes nothing. Invalid means anything that is neither form, such as `soon`, `1.5`,
+  `-5` or an empty value.
+- `Retry-After` on any other status, including `500` and `502`, is not read.
+- The response is still a failed poll, with the status, events and logs any failure gets.
+
+Unspecified: the two obsolete HTTP-date forms (RFC 850 and asctime), and a response with more than one `Retry-After`.
 
 A replaced set of flags takes effect for every evaluation at once; an evaluation sees the old set or the new one,
 never a mix. Source: owner decision, 2026-11-30.
