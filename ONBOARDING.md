@@ -14,7 +14,7 @@ too. The harness reads these files:
 |-------------------------|----------------------------------------------------------------------------------|
 | `vectors/keys.json`     | keys and whether creating a provider with them succeeds                          |
 | `vectors/path-ids.json` | key bodies and the path ID and request path each one gives                       |
-| `fixtures/flag-files/`  | `manifest.json`, and the flag files, valid and broken, that it and scenarios name |
+| `fixtures/flag-files/`  | `manifest.json`, and the valid and broken flag files it and the scenarios name   |
 | `scenarios/*.json`      | HTTP scenarios on a virtual clock                                                |
 | `capabilities.json`     | the capability tags a scenario or step can require                               |
 
@@ -44,8 +44,9 @@ The harness declares which tags in `capabilities.json` its SDK supports. A scena
 tag the harness lacks is skipped. The same rule covers the vector and fixture checks below wherever they need a
 capability.
 
-- A skipped check is never counted as passed. Report it as skipped or pending in the test runner, naming the scenario
-  `id`, the step's position and its kind (for example `startup-403 #7 expectStatus`). The simplest way is one test per
+- A skipped check is never counted as passed. Report it as skipped or pending in the test runner, by name: a scenario
+  by its `id`, a step by the scenario `id`, its position counted from 1 and its kind (for example
+  `startup-403 #5 expectStatus`), a fixture by its `file`, and a vector by its `id`. The simplest way is one test per
   step; if a whole scenario is one test, report it as pending whenever any of its steps was skipped, while its other
   steps still run and can fail it.
 - A check the provider fails for a known reason is marked as a known failure in the test runner, with a link to an
@@ -57,7 +58,7 @@ capability.
 ## What the harness does
 
 Every check runs against a fresh provider, fake server, clock and logger, with `SATEE_SDK_KEY` unset unless the check
-sets it, and restores the environment afterwards.
+sets it, and restores the environment afterwards. In fixture runs and scenarios, the provider is created at `start`.
 
 ### Key vectors
 
@@ -76,28 +77,30 @@ the provider's path ID function with `pathId`.
 
 Each fixture runs as a short scenario, with the same step semantics as the scenario files:
 
-1. Create the provider with key `satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6` and no options.
-2. `serve` base with one ETag, `start`, and expect startup completed.
-3. `serve` the fixture with a different ETag, `advance` 5000 ms (the default poll interval), and expect one request.
-4. Evaluate and compare:
+1. `serve` base with one ETag, `start` with key `satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6` and no options, and expect
+   startup completed and one request.
+2. `serve` the fixture with a different ETag, `advance` 5000 ms (the default poll interval), and expect one request.
+3. Evaluate and compare:
    - `accepted`: each flag in `flags` evaluates as a boolean as listed. Pass the opposite of the listed value as the
-     default; for a `DISABLED` flag pass any default and expect it back with reason `DISABLED`. Each key in `absent`
+     default; for a `DISABLED` flag pass any default and expect it back with reason `DISABLED` and no error code. Each key in `absent`
      gives `FLAG_NOT_FOUND`.
-   - `rejected`: every flag in base evaluates as it did before, and the status is `STALE` (needs `status` and `stale`).
+   - `rejected`: every flag in base evaluates as it did before, and the status is `STALE`. A rejected fixture run goes
+     through `STALE`, so it requires `stale`; its status check also needs `status`.
 
 The fake server serves a fixture's bytes exactly as they are on disk, never parsed and re-serialized, since some broken
 fixtures are not JSON.
 
 ### Scenarios
 
-Run each scenario's steps in order. Create the provider with `sdkKey` as its key option and `options` mapped to the
-provider's own options (`pollIntervalMs` is in milliseconds; convert it if the provider takes another unit). Rules that
+Run each scenario's steps in order. At `start`, create the provider with `sdkKey` as its key option and `options` mapped
+to the provider's own options (`pollIntervalMs` is in milliseconds; convert it if the provider takes another unit). Rules that
 apply to every step:
 
 - **Start in the background.** `start` hands the provider to the SDK with the call that waits for it to be ready, and
   runs that call in the background (a thread, fiber or task), so `expectStartup` can ask whether it has returned.
-- **Settle after every step.** Before the next step, wait until the provider has handled every response the fake
-  server has sent and no timer is due at the current virtual time, including the events and log lines they cause.
+- **Settle after every step.** Before the next step, wait until every request the provider has started has reached the
+  fake server, every one the server answers (all but a hung one) has been handled by the provider, and no timer is
+  due at the current virtual time, including the events and log lines all this causes.
   With a real socket this can take real time; detect it through a completion hook in the transport seam or by having
   the fake server and the provider count finished responses, never by sleeping a fixed time.
 - **Counting steps count since their last check.** `expectRequests`, `expectEvents` and `expectLogs` each look at what
