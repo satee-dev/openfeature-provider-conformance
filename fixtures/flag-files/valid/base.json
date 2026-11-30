@@ -1,0 +1,17 @@
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "metadata": {
+    "revision": 1,
+    "publishedAt": "2026-11-26T09:00:00Z"
+  },
+  "flags": {
+    "base-only": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "on"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/path-ids.schema.json",
+  "title": "Path ID vectors",
+  "description": "A key body and the path ID and flag file path it gives.",
+  "type": "object",
+  "required": ["vectors"],
+  "additionalProperties": false,
+  "properties": {
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["body", "pathId", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "body": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{24}$" },
+          "pathId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+          "path": { "type": "string", "pattern": "^/v1/[0-9a-f]{32}/flags\\.json$" }
+        }
+      }
+    }
+  }
+}

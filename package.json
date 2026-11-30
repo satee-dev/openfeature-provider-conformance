@@ -1,0 +1,14 @@
+{
+  "name": "satee-openfeature-provider-conformance",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
+  }
+}

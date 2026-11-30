@@ -1,0 +1,220 @@
+{
+  "base": "valid/base.json",
+  "fixtures": [
+    {
+      "file": "valid/r41.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "new-checkout": {
+          "value": false,
+          "variant": "off",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/r42.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": false,
+          "variant": "off",
+          "reason": "STATIC"
+        },
+        "new-checkout": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/r43.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "dark-mode": {
+          "value": false,
+          "variant": "off",
+          "reason": "STATIC"
+        },
+        "new-checkout": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/r44.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "new-checkout": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only",
+        "dark-mode"
+      ]
+    },
+    {
+      "file": "valid/empty.json",
+      "expect": "accepted",
+      "flags": {},
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/disabled.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "legacy-banner": {
+          "reason": "DISABLED"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/metadata-extra.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/no-schema.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "broken/truncated.json",
+      "expect": "rejected",
+      "why": "the body ends in the middle of the JSON"
+    },
+    {
+      "file": "broken/html.json",
+      "expect": "rejected",
+      "why": "the body is an HTML page, not JSON"
+    },
+    {
+      "file": "broken/array.json",
+      "expect": "rejected",
+      "why": "the body is a JSON array, not an object"
+    },
+    {
+      "file": "broken/missing-flags.json",
+      "expect": "rejected",
+      "why": "there is no flags object"
+    },
+    {
+      "file": "broken/flags-array.json",
+      "expect": "rejected",
+      "why": "flags is an array, not an object"
+    },
+    {
+      "file": "broken/missing-metadata.json",
+      "expect": "rejected",
+      "why": "there is no metadata, so no revision"
+    },
+    {
+      "file": "broken/revision-missing.json",
+      "expect": "rejected",
+      "why": "metadata has no revision"
+    },
+    {
+      "file": "broken/revision-string.json",
+      "expect": "rejected",
+      "why": "metadata.revision is a string"
+    },
+    {
+      "file": "broken/revision-fraction.json",
+      "expect": "rejected",
+      "why": "metadata.revision is not an integer"
+    },
+    {
+      "file": "broken/missing-off-variant.json",
+      "expect": "rejected",
+      "why": "a flag has no off variant, though its defaultVariant names one it has"
+    },
+    {
+      "file": "broken/variant-not-boolean.json",
+      "expect": "rejected",
+      "why": "a flag's on variant is a string, not true"
+    },
+    {
+      "file": "broken/extra-variant.json",
+      "expect": "rejected",
+      "why": "a flag has a variant other than on and off"
+    },
+    {
+      "file": "broken/default-not-in-variants.json",
+      "expect": "rejected",
+      "why": "a flag's defaultVariant is neither on nor off"
+    },
+    {
+      "file": "broken/default-variant-missing.json",
+      "expect": "rejected",
+      "why": "a flag has no defaultVariant"
+    },
+    {
+      "file": "broken/state-missing.json",
+      "expect": "rejected",
+      "why": "a flag has no state"
+    },
+    {
+      "file": "broken/targeting.json",
+      "expect": "rejected",
+      "why": "a flag has targeting"
+    }
+  ]
+}

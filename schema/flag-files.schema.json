@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/flag-files.schema.json",
+  "title": "Flag file fixtures",
+  "description": "Each fixture is served as a new file after the provider holds base. An accepted fixture replaces the held flags; a rejected one leaves base's flags in place.",
+  "type": "object",
+  "required": ["base", "fixtures"],
+  "additionalProperties": false,
+  "$defs": {
+    "fixturePath": { "type": "string", "pattern": "^(valid|broken)/[a-z0-9]+(-[a-z0-9]+)*\\.json$" },
+    "flagKey": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+    "evaluation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "A boolean evaluation returns this value and variant with reason STATIC.",
+          "required": ["value", "variant", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "boolean" },
+            "variant": { "enum": ["on", "off"] },
+            "reason": { "const": "STATIC" }
+          }
+        },
+        {
+          "type": "object",
+          "description": "Any evaluation returns the caller's default with reason DISABLED and no error code.",
+          "required": ["reason"],
+          "additionalProperties": false,
+          "properties": { "reason": { "const": "DISABLED" } }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "base": { "$ref": "#/$defs/fixturePath" },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["file", "expect", "flags", "absent"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "$ref": "#/$defs/fixturePath" },
+              "expect": { "const": "accepted" },
+              "flags": {
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/flagKey" },
+                "additionalProperties": { "$ref": "#/$defs/evaluation" }
+              },
+              "absent": {
+                "description": "Keys that evaluate to FLAG_NOT_FOUND once the fixture is held.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "$ref": "#/$defs/flagKey" }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["file", "expect", "why"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "$ref": "#/$defs/fixturePath" },
+              "expect": { "const": "rejected" },
+              "why": { "type": "string", "minLength": 1 }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
