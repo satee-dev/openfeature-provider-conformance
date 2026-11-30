@@ -204,6 +204,22 @@
       "requires": [
         "logs"
       ]
+    },
+    {
+      "step": "advance",
+      "ms": 89999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
     }
   ]
 }

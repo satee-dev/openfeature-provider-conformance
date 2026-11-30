@@ -153,6 +153,27 @@
     },
     {
       "step": "serve",
+      "status": 429,
+      "retryAfter": "99999999999999999999"
+    },
+    {
+      "step": "advance",
+      "ms": 59999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
       "file": {
         "fixture": "valid/r42.json",
         "etag": "\"r42\""
@@ -208,6 +229,22 @@
       "requires": [
         "logs"
       ]
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
     }
   ]
 }

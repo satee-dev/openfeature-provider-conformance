@@ -151,13 +151,14 @@ decision, 2026-11-30, for this whole section.
 
 - The provider reads it in both forms HTTP defines: a whole number of seconds (digits only, such as `120`), or an
   HTTP-date in the IMF-fixdate form (such as `Mon, 30 Nov 2026 00:00:30 GMT`), whose wait is that date minus the
-  provider's current time.
+  time the request finished.
 - The next request is sent after the longer of the usual delay (the poll interval, or the retry interval during
   startup) and the `Retry-After` wait, but never later than the key-error back-off: 60 s, or the poll interval if that
   is longer. A wait above that, however large, is cut to it.
 - A wait shorter than the usual delay, including `0` and a date in the past, changes nothing.
+- The wait applies to the next request only. After it, the usual delays apply again until another response asks for one.
 - A missing or invalid header changes nothing. Invalid means anything that is neither form, such as `soon`, `1.5`,
-  `-5` or an empty value.
+  `20abc`, `1e2`, `+30`, `30s`, `-5`, an ISO 8601 date or an empty value.
 - `Retry-After` on any other status, including `500` and `502`, is not read.
 - The response is still a failed poll, with the status, events and logs any failure gets.
 

@@ -158,6 +158,132 @@
     },
     {
       "step": "serve",
+      "status": 503,
+      "retryAfter": "20.5"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
+      "status": 429,
+      "retryAfter": "20abc"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
+      "status": 503,
+      "retryAfter": "1e2"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
+      "status": 429,
+      "retryAfter": "+30"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
+      "status": 503,
+      "retryAfter": "30s"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
+      "status": 429,
+      "retryAfter": "2999-01-01T00:00:00Z"
+    },
+    {
+      "step": "advance",
+      "ms": 4999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "serve",
       "status": 429,
       "retryAfter": ""
     },
