@@ -14,10 +14,8 @@ Every constant and rule below ends with its source, or sits under a heading or t
 
 - **owner**: a promise Satee makes to its users.
 - **contract**: the flag delivery contract between the Satee app, the edge at `flags.satee.dev` and providers.
-- **inherited from Node, owner to confirm**: the promises and the contract are silent, so the value is the one the Node
-  provider's README documents.
-- **chosen by the suite, owner to confirm**: neither the promises, the contract nor the Node README fixes it, so the
-  suite chose it.
+- **owner decision, 2026-11-30**: the promises and the contract are silent; the suite proposed a rule, taken from the
+  Node provider's README or chosen for the suite, and the owner decided it on 2026-11-30.
 
 Some cases are left **unspecified**: the suite never tests them, and a provider may handle them as it likes, as long
 as every other rule on this page still holds.
@@ -29,25 +27,25 @@ as every other rule on this page still holds.
 | Flag file host                            | `https://flags.satee.dev`                                | contract                               |
 | Key environment variable                  | `SATEE_SDK_KEY`                                          | owner                                  |
 | Startup wait                              | 5 s                                                      | owner                                  |
-| Retry interval during the startup wait    | 1 s                                                      | inherited from Node, owner to confirm  |
-| Default poll interval                     | 5 s                                                      | inherited from Node, owner to confirm  |
-| Shortest poll interval                    | 1 s; a shorter configured value is raised to 1 s         | inherited from Node, owner to confirm  |
-| HTTP request timeout                      | 5 s, from sending the request to the end of the body     | chosen by the suite, owner to confirm  |
-| Poll interval after a `404` or `403`      | 60 s, or the poll interval if that is longer             | owner (60 s); inherited from Node, owner to confirm (the longer interval) |
-| Poll interval after a `429` or `5xx`      | the poll interval; `Retry-After` is not read             | chosen by the suite, owner to confirm  |
+| Retry interval during the startup wait    | 1 s                                                      | owner decision, 2026-11-30  |
+| Default poll interval                     | 5 s                                                      | owner decision, 2026-11-30  |
+| Shortest poll interval                    | 1 s; a shorter configured value is raised to 1 s         | owner decision, 2026-11-30  |
+| HTTP request timeout                      | 5 s, from sending the request to the end of the body     | owner decision, 2026-11-30  |
+| Poll interval after a `404` or `403`      | 60 s, or the poll interval if that is longer             | owner (60 s); owner decision, 2026-11-30 (the longer interval) |
+| Poll interval after a `429` or `5xx`      | the poll interval; `Retry-After` is not read             | owner decision, 2026-11-30  |
 | User-Agent                                | `satee-openfeature-<language>/<version>`                 | owner                                  |
 | Edge cache lifetime                       | about 60 s                                               | contract (informational, no provider behavior depends on it) |
 
 The host can set the poll interval when it creates the provider. A value that is not a positive number is
-unspecified. Source: inherited from Node, owner to confirm.
+unspecified. Source: owner decision, 2026-11-30.
 
 ## The key
 
 - The key is `satee_server_` followed by 24 base58 characters (`123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`).
   The 24 characters are the key's body. Source: contract.
 - The host passes the key when it creates the provider. When it passes none, the provider reads `SATEE_SDK_KEY`. A key
-  the host passes wins over the environment. Source: owner (the environment variable); chosen by the suite, owner to
-  confirm (which one wins).
+  the host passes wins over the environment. Source: owner (the environment variable); owner decision, 2026-11-30 (which
+  one wins).
 - An empty key passed by the host while `SATEE_SDK_KEY` is set is unspecified.
 - A missing key, or one that is not exactly a server key, fails when the provider is created, before any request.
   Nothing is trimmed: a key with surrounding whitespace is not a server key. Source: owner.
@@ -55,8 +53,8 @@ unspecified. Source: inherited from Node, owner to confirm.
   the host can tell it apart from a mistyped key. Source: contract.
 - Configuration errors fall in three categories, which a harness must be able to tell apart: `missing` (no key, or
   an empty one), `client-key` (starts with `satee_client_`) and `invalid` (anything else that is not a server key).
-  An empty key may be reported as `missing` or `invalid`. Source: owner and contract; the category names are chosen by
-  the suite.
+  An empty key may be reported as `missing` or `invalid`. Source: owner and contract; the category names are an owner
+  decision, 2026-11-30.
 - Creating the provider is the only time it raises. Source: owner.
 
 ## The flag file request
@@ -69,11 +67,11 @@ unspecified. Source: inherited from Node, owner to confirm.
 - Before the provider holds a file, it sends no `If-None-Match`. Once it holds one, it sends `If-None-Match` with that
   file's `ETag`, unchanged. After it rejects a file, it may send the rejected file's `ETag` instead, until it accepts
   another file; a `304` for a rejected file is then a failed poll, not a success. Source: contract (the held file's
-  `ETag`); chosen by the suite, owner to confirm (the rejected file's `ETag`).
+  `ETag`); owner decision, 2026-11-30 (the rejected file's `ETag`).
 - The edge sends an `ETag` with every `200`. A `200` without one is unspecified. Source: contract.
 - A request that has not delivered its whole body 5 s after it was sent is abandoned and counts as a failed poll.
-  Source: chosen by the suite, owner to confirm.
-- There is never more than one request in flight. Source: chosen by the suite, owner to confirm.
+  Source: owner decision, 2026-11-30.
+- There is never more than one request in flight. Source: owner decision, 2026-11-30.
 
 ## Checking a file
 
@@ -85,51 +83,51 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
 - `flags` is an object. It may be empty.
 - Every flag has a `state` of `"ENABLED"` or `"DISABLED"` and a `defaultVariant` of `"on"` or `"off"`.
 - Every flag's `variants` has exactly the keys `on` and `off`, with `on` `true` and `off` `false`. Source: contract
-  (the two variants); chosen by the suite, owner to confirm (that other values or extra variants reject the file).
+  (the two variants); owner decision, 2026-11-30 (that other values or extra variants reject the file).
 - No flag has a `targeting` key, not even an empty `{}`. Source: contract ("No `targeting`"); that it rejects the
-  file is inherited from Node, owner to confirm.
+  file is an owner decision, 2026-11-30.
 - No object, at any depth, has the same member name twice. Names are compared after decoding escapes, so `"on"` and
-  `"\u006fn"` are the same name, and compared exactly, without Unicode normalization. Source: chosen by the suite, owner
-  to confirm. JSON parsers disagree on such a file: some refuse it, some keep the first value and most keep the last, so
+  `"\u006fn"` are the same name, and compared exactly, without Unicode normalization. Source: owner decision,
+  2026-11-30. JSON parsers disagree on such a file: some refuse it, some keep the first value and most keep the last, so
   providers in different languages would serve different flags from it. The app never writes one, so it can only come
   from a fault, and a fault rejects the file.
 - `metadata.revision` is not lower than the revision of the file the provider holds. Source: owner.
 
 A file that fails any check is rejected as a whole: the provider keeps the flags it holds and the poll counts as
-failed. Source: owner (held flags are kept); inherited from Node, owner to confirm (the whole file is rejected, and a
+failed. Source: owner (held flags are kept); owner decision, 2026-11-30 (the whole file is rejected, and a
 lower revision counts as a failed poll rather than being skipped silently).
 
 A flag whose `state` is `"DISABLED"` does not make the file fail; it is evaluated as disabled (see Evaluation).
-The contract says the app never writes one. Source: inherited from Node, owner to confirm.
+The contract says the app never writes one. Source: owner decision, 2026-11-30.
 
-Other keys on a flag, `$schema` and `metadata.publishedAt` are not read. Source: chosen by the suite, owner to
-confirm. A file with the same revision as the one held but different flags is unspecified.
+Other keys on a flag, `$schema` and `metadata.publishedAt` are not read. Source: owner decision, 2026-11-30. A file with
+the same revision as the one held but different flags is unspecified.
 
 ## Startup
 
 - Startup begins when the host sets the provider. It ends as soon as a file is accepted, or when the startup wait
   (5 s) runs out, whichever comes first. The host's wait for the provider never raises. Source: owner.
-- While startup runs, a failed attempt is retried one retry interval (1 s) after it finished. Source: inherited from
-  Node, owner to confirm.
-- A `404` or `403` ends startup at once, with no retry inside the wait. Source: inherited from Node, owner to confirm.
+- While startup runs, a failed attempt is retried one retry interval (1 s) after it finished. Source: owner decision,
+  2026-11-30.
+- A `404` or `403` ends startup at once, with no retry inside the wait. Source: owner decision, 2026-11-30.
 - A request still in flight when the wait runs out does not hold startup open. It takes the place of the first poll:
   when it finishes, its outcome is handled as a poll, and no other request starts before then. Source: owner (bounded
-  wait); chosen by the suite, owner to confirm (the late outcome).
+  wait); owner decision, 2026-11-30 (the late outcome).
 - Startup that ends with a file leaves the provider `READY`. Source: owner.
 - Startup that ends without a file leaves the provider `ERROR`, serving every flag as described under Evaluation. The
-  SDK may emit `PROVIDER_READY` as the wait returns; the provider then emits `PROVIDER_ERROR`, and its status is
-  `ERROR` by the time that event has been delivered. Source: owner (serves defaults); the status is inherited from
-  Node, owner to confirm.
-- After startup the provider keeps polling, whether startup got a file or not. Its first poll is scheduled from the
-  last request that finished, as the Polling table says for that request's response. Whether a request that
-  finishes exactly as the wait runs out counts as part of startup or as the first poll is unspecified. Source: owner (keeps trying); chosen by the suite,
-  owner to confirm (the schedule).
+  SDK may emit `PROVIDER_READY` as the wait returns; the provider then emits `PROVIDER_ERROR`, and its status is `ERROR`
+  by the time that event has been delivered. Source: owner (serves defaults); the status is an owner decision,
+  2026-11-30.
+- After startup the provider keeps polling, whether startup got a file or not. Its first poll is scheduled from the last
+  request that finished, as the Polling table says for that request's response. Whether a request that finishes exactly
+  as the wait runs out counts as part of startup or as the first poll is unspecified. Source: owner (keeps trying);
+  owner decision, 2026-11-30 (the schedule).
 
 ## Polling
 
 The next poll is scheduled after the delay the table gives for the last response, counted from when that request
 finished, whether it succeeded, failed or timed out. Source: as the Constants table says for each delay; counting from
-the end of the request is chosen by the suite, owner to confirm.
+the end of the request is an owner decision, 2026-11-30.
 
 | Response                                       | Held flags                 | Poll outcome | Next poll after                  |
 | ---------------------------------------------- | -------------------------- | ------------ | -------------------------------- |
@@ -144,18 +142,17 @@ the end of the request is chosen by the suite, owner to confirm.
 The same rejected file served again (same `ETag`) is still a failure. Source: owner.
 
 A replaced set of flags takes effect for every evaluation at once; an evaluation sees the old set or the new one,
-never a mix. Source: inherited from Node, owner to confirm.
+never a mix. Source: owner decision, 2026-11-30.
 
 ## Status and events
 
 Statuses follow poll outcomes. Source: owner (stale on failure, key errors slow polling); the mapping to statuses and
-error codes is inherited from Node, owner to confirm, except where marked.
+error codes is an owner decision, 2026-11-30, except where marked.
 
 - **Success** while `STALE` or `ERROR`: status `READY`, event `PROVIDER_READY`.
 - **Failure** while `READY`: status `STALE`, event `PROVIDER_STALE`. This happens on the first failed poll. Source:
-  owner ("on failure ... the provider reports itself stale").
-  The Node README documents a different rule: `STALE` only on the first failed poll 60 s or more after the last
-  successful one. The suite follows the owner's promise; which rule stays is for the owner to confirm.
+  owner ("on failure ... the provider reports itself stale"), confirmed by an owner decision on 2026-11-30 over a rule
+  that waited 60 s after the last successful poll.
 - **Failure** while `STALE` or `ERROR`: no change, no event.
 - **Key error** (`404` or `403`) while `READY` or `STALE`: status `ERROR`, event `PROVIDER_ERROR`.
 - **Key error** while `ERROR`: no change, no event.
@@ -167,10 +164,10 @@ error codes is inherited from Node, owner to confirm, except where marked.
 - **Flags changed**: when an accepted file replaces held flags, the provider emits `PROVIDER_CONFIGURATION_CHANGED`
   with `flagsChanged` listing, in any order, every key that was added or removed, whose `state` changed, or that is
   `ENABLED` in both files and whose `defaultVariant` changed. When no key changed, it emits nothing. Source: owner (the
-  host can find out which keys changed); the rest is chosen by the suite, owner to confirm.
+  host can find out which keys changed); the rest is an owner decision, 2026-11-30.
 - The first file a provider loads emits `PROVIDER_READY` and no `PROVIDER_CONFIGURATION_CHANGED`, also when it
   arrives after startup ended without a file. A later poll that both recovers and replaces held flags emits both
-  events, in either order. Source: chosen by the suite, owner to confirm.
+  events, in either order. Source: owner decision, 2026-11-30.
 
 ## Evaluation
 
@@ -187,9 +184,9 @@ The first row that matches applies.
 | flag asked for as string, number or object               | caller's default  | none            | `ERROR`    | `TYPE_MISMATCH`      |
 | flag asked for as boolean                                | the variant value | `on` or `off`   | `STATIC`   | none                 |
 
-Sources: owner (missing flags and type mismatches return the standard errors with the caller's default); inherited
-from Node, owner to confirm (the `PROVIDER_NOT_READY` and `DISABLED` rows); chosen by the suite, owner to confirm
-(`STATIC`, the reason flagd gives a flag without targeting).
+Sources: owner (missing flags and type mismatches return the standard errors with the caller's default); owner decision,
+2026-11-30 (the `PROVIDER_NOT_READY` and `DISABLED` rows, and `STATIC`, the reason flagd gives a flag without
+targeting).
 
 Held flags are served the same way while the provider is `STALE` or `ERROR`. Source: owner.
 
@@ -198,7 +195,7 @@ Held flags are served the same way while the provider is `STALE` or `ERROR`. Sou
 The host can supply the logger. A logger has four levels: `debug`, `info`, `warn` and `error`. Source: owner.
 
 Every line at `info` or above belongs to one of these categories, and nothing else is logged at `info` or above.
-Source: inherited from Node, owner to confirm, except where marked.
+Source: owner decision, 2026-11-30, except where marked.
 
 | Category          | Level   | When                                                                                     |
 | ----------------- | ------- | ---------------------------------------------------------------------------------------- |
@@ -211,15 +208,14 @@ Source: inherited from Node, owner to confirm, except where marked.
 
 A `404` or `403` that arrives while the provider is already in `ERROR` for another reason is logged even though the
 status and events do not change, so the host learns the key is the problem. The provider is in `ERROR` for the last
-key error it received since it entered `ERROR`; other failures do not change that. Source: chosen by the suite, owner
-to confirm.
+key error it received since it entered `ERROR`; other failures do not change that. Source: owner decision, 2026-11-30.
 
 Every other failed poll, including failed attempts during startup, is logged at `debug` or not at all. Source:
-inherited from Node, owner to confirm.
+owner decision, 2026-11-30.
 
 No log line, at any level, contains the key, the key's body, the path ID or the flag file URL or path. A line may name
 the key by its last four characters. Source: owner (the key, the URL and the path ID never appear in logs);
-inherited from Node, owner to confirm (the last-four hint).
+owner decision, 2026-11-30 (the last-four hint).
 
 The category is not part of the line's wording, and the suite never checks wording. How a harness tells a line's
 category is up to the harness and its provider.
