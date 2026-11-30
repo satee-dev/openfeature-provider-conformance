@@ -68,7 +68,7 @@
               "expect": { "const": "rejected" },
               "rule": {
                 "description": "The one file check in SPEC.md this fixture breaks. A revision lower than the held one is covered by scenarios, not here.",
-                "enum": ["not-json", "not-object", "metadata", "revision", "flags", "flag", "state", "variants", "default-variant", "targeting"]
+                "enum": ["not-json", "not-object", "metadata", "revision", "flags", "flag", "state", "variants", "default-variant", "targeting", "duplicate-name"]
               },
               "why": { "type": "string", "minLength": 1 }
             }

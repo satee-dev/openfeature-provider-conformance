@@ -88,6 +88,10 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
   (the two variants); chosen by the suite, owner to confirm (that other values or extra variants reject the file).
 - No flag has a `targeting` key, not even an empty `{}`. Source: contract ("No `targeting`"); that it rejects the
   file is inherited from Node, owner to confirm.
+- No object, at any depth, has the same member name twice. Names are compared after decoding escapes, so `"on"` and
+  `"\u006fn"` are the same name. Source: chosen by the suite, owner to confirm. JSON parsers disagree on such a file:
+  some refuse it, some keep the first value and most keep the last, so providers in different languages would serve
+  different flags from it. The app never writes one, so it can only come from a fault, and a fault rejects the file.
 - `metadata.revision` is not lower than the revision of the file the provider holds. Source: owner.
 
 A file that fails any check is rejected as a whole: the provider keeps the flags it holds and the poll counts as

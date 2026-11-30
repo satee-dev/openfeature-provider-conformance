@@ -308,6 +308,24 @@
       "why": "a flag has an empty targeting object"
     },
     {
+      "file": "broken/duplicate-flag.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "flags names beta-banner twice, once on and once off"
+    },
+    {
+      "file": "broken/duplicate-revision.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "metadata names revision twice, 43 and 44"
+    },
+    {
+      "file": "broken/duplicate-escaped.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "a flag names defaultVariant twice, once spelled with a \\u escape"
+    },
+    {
       "file": "broken/revision-negative.json",
       "expect": "rejected",
       "rule": "revision",
