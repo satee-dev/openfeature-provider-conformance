@@ -326,6 +326,18 @@
       "why": "a flag names defaultVariant twice, once spelled with a \\u escape"
     },
     {
+      "file": "broken/duplicate-published-at.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "metadata names publishedAt twice, a key the provider does not read"
+    },
+    {
+      "file": "broken/duplicate-in-unread-array.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "an object inside an array, under a flag key the provider does not read, names author twice"
+    },
+    {
       "file": "broken/revision-negative.json",
       "expect": "rejected",
       "rule": "revision",

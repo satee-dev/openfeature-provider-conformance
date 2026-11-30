@@ -87,36 +87,60 @@ function checkPathIdVectors() {
   }
 }
 
-// JSON.parse keeps the last of two equal names, so the check walks the text itself. It runs only on text that
-// JSON.parse accepted.
-function hasRepeatedName(text) {
-  const objects = [];
-  let expectName = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '"') {
-      let end = i + 1;
-      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
-      const top = objects.at(-1);
-      if (expectName && top) {
-        const name = JSON.parse(text.slice(i, end + 1));
-        if (top.has(name)) return true;
-        top.add(name);
+// JSON.parse keeps the last of two equal names. This reads text JSON.parse accepted and keeps the first, so a
+// fixture can be checked under both readings.
+function parseKeepingFirst(text) {
+  let i = 0;
+  let repeated = false;
+  const space = () => {
+    while (" \t\n\r".includes(text[i])) i++;
+  };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i));
+  };
+  const value = () => {
+    space();
+    if (text[i] === "{") {
+      const object = {};
+      i++;
+      space();
+      while (text[i] !== "}") {
+        const name = string();
+        space();
+        i++;
+        const member = value();
+        if (Object.hasOwn(object, name)) repeated = true;
+        else Object.defineProperty(object, name, { value: member, enumerable: true, writable: true, configurable: true });
+        space();
+        if (text[i] === ",") i++;
+        space();
       }
-      expectName = false;
-      i = end;
-    } else if (c === "{") {
-      objects.push(new Set());
-      expectName = true;
-    } else if (c === "[") {
-      objects.push(null);
-    } else if (c === "}" || c === "]") {
-      objects.pop();
-    } else if (c === ",") {
-      expectName = objects.at(-1) instanceof Set;
+      i++;
+      return object;
     }
-  }
-  return false;
+    if (text[i] === "[") {
+      const array = [];
+      i++;
+      space();
+      while (text[i] !== "]") {
+        array.push(value());
+        space();
+        if (text[i] === ",") i++;
+        space();
+      }
+      i++;
+      return array;
+    }
+    if (text[i] === '"') return string();
+    const token = /-?[0-9][0-9.eE+-]*|true|false|null/y;
+    token.lastIndex = i;
+    const [match] = token.exec(text);
+    i += match.length;
+    return JSON.parse(match);
+  };
+  return { file: value(), repeated };
 }
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -128,9 +152,14 @@ function fileProblems(text) {
   } catch {
     return ["not-json"];
   }
+  const keptFirst = parseKeepingFirst(text);
+  if (!keptFirst.repeated) return ruleProblems(file);
+  return [...new Set(["duplicate-name", ...ruleProblems(file), ...ruleProblems(keptFirst.file)])];
+}
+
+function ruleProblems(file) {
   if (!isObject(file)) return ["not-object"];
   const problems = new Set();
-  if (hasRepeatedName(text)) problems.add("duplicate-name");
   if (!isObject(file.metadata)) problems.add("metadata");
   else if (!Number.isSafeInteger(file.metadata.revision) || file.metadata.revision < 0) problems.add("revision");
   if (!isObject(file.flags)) problems.add("flags");
