@@ -26,6 +26,15 @@
       }
     },
     {
+      "id": "passed-key-wins-over-client-key-env",
+      "option": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "env": "satee_client_9xKmP2qRsT4uVwXyZaBcDeFg",
+      "expect": {
+        "outcome": "accepted",
+        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
       "id": "other-server-key",
       "option": "satee_server_9xKmP2qRsT4uVwXyZaBcDeFg",
       "expect": {
@@ -60,6 +69,16 @@
         "outcome": "rejected",
         "errors": [
           "missing",
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "whitespace-only-key",
+      "option": "   ",
+      "expect": {
+        "outcome": "rejected",
+        "errors": [
           "invalid"
         ]
       }

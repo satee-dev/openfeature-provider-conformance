@@ -137,84 +137,156 @@
       ]
     },
     {
+      "file": "valid/revision-max.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
       "file": "broken/truncated.json",
       "expect": "rejected",
+      "rule": "not-json",
       "why": "the body ends in the middle of the JSON"
     },
     {
       "file": "broken/html.json",
       "expect": "rejected",
+      "rule": "not-json",
       "why": "the body is an HTML page, not JSON"
     },
     {
       "file": "broken/array.json",
       "expect": "rejected",
+      "rule": "not-object",
       "why": "the body is a JSON array, not an object"
     },
     {
       "file": "broken/missing-flags.json",
       "expect": "rejected",
+      "rule": "flags",
       "why": "there is no flags object"
     },
     {
       "file": "broken/flags-array.json",
       "expect": "rejected",
+      "rule": "flags",
       "why": "flags is an array, not an object"
     },
     {
       "file": "broken/missing-metadata.json",
       "expect": "rejected",
+      "rule": "metadata",
       "why": "there is no metadata, so no revision"
     },
     {
       "file": "broken/revision-missing.json",
       "expect": "rejected",
+      "rule": "revision",
       "why": "metadata has no revision"
     },
     {
       "file": "broken/revision-string.json",
       "expect": "rejected",
+      "rule": "revision",
       "why": "metadata.revision is a string"
     },
     {
       "file": "broken/revision-fraction.json",
       "expect": "rejected",
+      "rule": "revision",
       "why": "metadata.revision is not an integer"
     },
     {
       "file": "broken/missing-off-variant.json",
       "expect": "rejected",
+      "rule": "variants",
       "why": "a flag has no off variant, though its defaultVariant names one it has"
     },
     {
       "file": "broken/variant-not-boolean.json",
       "expect": "rejected",
+      "rule": "variants",
       "why": "a flag's on variant is a string, not true"
     },
     {
       "file": "broken/extra-variant.json",
       "expect": "rejected",
+      "rule": "variants",
       "why": "a flag has a variant other than on and off"
     },
     {
       "file": "broken/default-not-in-variants.json",
       "expect": "rejected",
+      "rule": "default-variant",
       "why": "a flag's defaultVariant is neither on nor off"
     },
     {
       "file": "broken/default-variant-missing.json",
       "expect": "rejected",
+      "rule": "default-variant",
       "why": "a flag has no defaultVariant"
     },
     {
       "file": "broken/state-missing.json",
       "expect": "rejected",
+      "rule": "state",
       "why": "a flag has no state"
     },
     {
       "file": "broken/targeting.json",
       "expect": "rejected",
+      "rule": "targeting",
       "why": "a flag has targeting"
+    },
+    {
+      "file": "broken/revision-negative.json",
+      "expect": "rejected",
+      "rule": "revision",
+      "why": "metadata.revision is below 0"
+    },
+    {
+      "file": "broken/revision-too-large.json",
+      "expect": "rejected",
+      "rule": "revision",
+      "why": "metadata.revision is 2^53, one above the largest allowed"
+    },
+    {
+      "file": "broken/metadata-array.json",
+      "expect": "rejected",
+      "rule": "metadata",
+      "why": "metadata is an array, not an object"
+    },
+    {
+      "file": "broken/flag-not-object.json",
+      "expect": "rejected",
+      "rule": "flag",
+      "why": "a flag is true, not an object"
+    },
+    {
+      "file": "broken/variants-missing.json",
+      "expect": "rejected",
+      "rule": "variants",
+      "why": "a flag has no variants"
+    },
+    {
+      "file": "broken/state-lower-case.json",
+      "expect": "rejected",
+      "rule": "state",
+      "why": "a flag's state is enabled in lower case"
+    },
+    {
+      "file": "broken/variants-numbers.json",
+      "expect": "rejected",
+      "rule": "variants",
+      "why": "a flag's variants are 1 and 0, not true and false"
     }
   ]
 }

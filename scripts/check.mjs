@@ -11,12 +11,25 @@ const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 
 function validate(dataPath, schemaPath) {
-  const data = readJson(dataPath);
-  const check = ajv.compile(readJson(schemaPath));
-  if (!check(data)) {
-    for (const e of check.errors) fail(dataPath, `${e.instancePath || "/"} ${e.message}`);
+  let data;
+  try {
+    data = readJson(dataPath);
+  } catch (error) {
+    fail(dataPath, error.message);
+    return null;
   }
-  return data;
+  const check = ajv.compile(readJson(schemaPath));
+  if (check(data)) return data;
+  for (const e of check.errors) fail(dataPath, `${e.instancePath || "/"} ${e.message}`);
+  return null;
+}
+
+function failOnRepeats(where, values) {
+  const seen = new Set();
+  for (const value of values) {
+    if (seen.has(value)) fail(where, `${value} is listed more than once`);
+    seen.add(value);
+  }
 }
 
 const SERVER_PREFIX = "satee_server_";
@@ -35,9 +48,15 @@ function classifyKey({ option, env }) {
 }
 
 function checkKeyVectors() {
-  const { vectors } = validate("vectors/keys.json", "schema/keys.schema.json");
-  for (const vector of vectors ?? []) {
+  const data = validate("vectors/keys.json", "schema/keys.schema.json");
+  if (!data) return;
+  failOnRepeats("vectors/keys.json", data.vectors.map((v) => v.id));
+  for (const vector of data.vectors) {
     const where = `vectors/keys.json ${vector.id}`;
+    if (vector.option === "" && vector.env !== undefined) {
+      fail(where, "SPEC.md leaves an empty passed key with SATEE_SDK_KEY set unspecified");
+      continue;
+    }
     const actual = classifyKey(vector);
     if (actual.outcome !== vector.expect.outcome) {
       fail(where, `expected ${vector.expect.outcome}, the reference check says ${actual.outcome}`);
@@ -50,8 +69,10 @@ function checkKeyVectors() {
 }
 
 function checkPathIdVectors() {
-  const { vectors } = validate("vectors/path-ids.json", "schema/path-ids.schema.json");
-  for (const vector of vectors ?? []) {
+  const data = validate("vectors/path-ids.json", "schema/path-ids.schema.json");
+  if (!data) return;
+  failOnRepeats("vectors/path-ids.json", data.vectors.map((v) => v.body));
+  for (const vector of data.vectors) {
     const expected = pathFor(vector.body);
     if (vector.path !== expected) fail(`vectors/path-ids.json ${vector.body}`, `path should be ${expected}`);
     if (vector.path !== `/v1/${vector.pathId}/flags.json`) {
@@ -62,28 +83,31 @@ function checkPathIdVectors() {
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-function fileProblem(text) {
+function fileProblems(text) {
   let file;
   try {
     file = JSON.parse(text);
   } catch {
-    return "not JSON";
+    return ["not-json"];
   }
-  if (!isObject(file)) return "not an object";
-  if (!isObject(file.metadata) || !Number.isSafeInteger(file.metadata.revision) || file.metadata.revision < 0) {
-    return "no integer metadata.revision";
+  if (!isObject(file)) return ["not-object"];
+  const problems = new Set();
+  if (!isObject(file.metadata)) problems.add("metadata");
+  else if (!Number.isSafeInteger(file.metadata.revision) || file.metadata.revision < 0) problems.add("revision");
+  if (!isObject(file.flags)) problems.add("flags");
+  for (const flag of Object.values(isObject(file.flags) ? file.flags : {})) {
+    if (!isObject(flag)) {
+      problems.add("flag");
+      continue;
+    }
+    if (flag.state !== "ENABLED" && flag.state !== "DISABLED") problems.add("state");
+    const { variants } = flag;
+    const onAndOff = isObject(variants) && Object.keys(variants).sort().join() === "off,on";
+    if (!onAndOff || variants.on !== true || variants.off !== false) problems.add("variants");
+    if (flag.defaultVariant !== "on" && flag.defaultVariant !== "off") problems.add("default-variant");
+    if ("targeting" in flag) problems.add("targeting");
   }
-  if (!isObject(file.flags)) return "flags is not an object";
-  for (const [key, flag] of Object.entries(file.flags)) {
-    if (!isObject(flag)) return `${key} is not an object`;
-    if (flag.state !== "ENABLED" && flag.state !== "DISABLED") return `${key} has no valid state`;
-    const variants = flag.variants;
-    if (!isObject(variants) || Object.keys(variants).sort().join() !== "off,on") return `${key} lacks on and off`;
-    if (variants.on !== true || variants.off !== false) return `${key} variants are not on: true, off: false`;
-    if (flag.defaultVariant !== "on" && flag.defaultVariant !== "off") return `${key} has no valid defaultVariant`;
-    if ("targeting" in flag) return `${key} has targeting`;
-  }
-  return null;
+  return [...problems];
 }
 
 function expectedEvaluation(flag) {
@@ -95,40 +119,50 @@ function checkFlagFiles() {
   const dir = "fixtures/flag-files";
   const manifestPath = `${dir}/manifest.json`;
   const manifest = validate(manifestPath, "schema/flag-files.schema.json");
+  if (!manifest) return;
   const read = (file) => readFileSync(join(root, dir, file), "utf8");
   const onDisk = ["valid", "broken"].flatMap((sub) => readdirSync(join(root, dir, sub)).map((f) => `${sub}/${f}`));
-  const listed = new Set([manifest.base, ...(manifest.fixtures ?? []).map((f) => f.file)]);
-  for (const file of onDisk) if (!listed.has(file)) fail(manifestPath, `${file} is not listed`);
+  const listed = [manifest.base, ...manifest.fixtures.map((f) => f.file)];
+  failOnRepeats(manifestPath, listed);
+  for (const file of onDisk) if (!listed.includes(file)) fail(manifestPath, `${file} is not listed`);
   for (const file of listed) if (!onDisk.includes(file)) fail(manifestPath, `${file} does not exist`);
+  if (!onDisk.includes(manifest.base)) return;
 
-  const baseProblem = fileProblem(read(manifest.base));
-  if (baseProblem) return fail(manifestPath, `base is rejected: ${baseProblem}`);
-  const baseRevision = JSON.parse(read(manifest.base)).metadata.revision;
+  const baseProblems = fileProblems(read(manifest.base));
+  if (baseProblems.length > 0) return fail(manifestPath, `base is rejected: ${baseProblems.join(", ")}`);
+  const base = JSON.parse(read(manifest.base));
 
-  for (const fixture of manifest.fixtures ?? []) {
+  for (const fixture of manifest.fixtures) {
     const where = `${dir}/${fixture.file}`;
     if (!onDisk.includes(fixture.file)) continue;
     const text = read(fixture.file);
-    const problem = fileProblem(text);
+    const problems = fileProblems(text);
     if (fixture.expect === "rejected") {
-      if (!problem) fail(where, "listed as rejected but passes every check");
+      if (problems.join() !== fixture.rule) {
+        fail(where, `should break only ${fixture.rule}, the reference check finds ${problems.join(", ") || "nothing"}`);
+      }
       continue;
     }
-    if (problem) {
-      fail(where, `listed as accepted but ${problem}`);
+    if (problems.length > 0) {
+      fail(where, `listed as accepted but breaks ${problems.join(", ")}`);
       continue;
     }
     const file = JSON.parse(text);
-    if (file.metadata.revision <= baseRevision) fail(where, `revision must be above base's ${baseRevision}`);
-    const keys = Object.keys(file.flags);
-    if (keys.join() !== Object.keys(fixture.flags).join()) {
-      fail(where, `flags should list exactly ${keys.join(", ") || "nothing"}, in file order`);
+    if (file.metadata.revision <= base.metadata.revision) {
+      fail(where, `revision must be above base's ${base.metadata.revision}`);
+    }
+    const keys = Object.keys(file.flags).sort();
+    if (keys.join() !== Object.keys(fixture.flags).sort().join()) {
+      fail(where, `flags should list exactly ${keys.join(", ") || "nothing"}`);
     }
     for (const key of keys) {
       const expected = JSON.stringify(expectedEvaluation(file.flags[key]));
       if (JSON.stringify(fixture.flags[key]) !== expected) fail(where, `${key} should be ${expected}`);
     }
     for (const key of fixture.absent) if (key in file.flags) fail(where, `${key} is in the file, not absent`);
+    for (const key of Object.keys(base.flags)) {
+      if (!(key in file.flags) && !fixture.absent.includes(key)) fail(where, `absent should list base's ${key}`);
+    }
   }
 }
 

@@ -61,11 +61,15 @@
           },
           {
             "type": "object",
-            "required": ["file", "expect", "why"],
+            "required": ["file", "expect", "rule", "why"],
             "additionalProperties": false,
             "properties": {
               "file": { "$ref": "#/$defs/fixturePath" },
               "expect": { "const": "rejected" },
+              "rule": {
+                "description": "The one file check in SPEC.md this fixture breaks. A revision lower than the held one is covered by scenarios, not here.",
+                "enum": ["not-json", "not-object", "metadata", "revision", "flags", "flag", "state", "variants", "default-variant", "targeting"]
+              },
               "why": { "type": "string", "minLength": 1 }
             }
           }
