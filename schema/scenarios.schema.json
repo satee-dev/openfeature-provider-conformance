@@ -20,7 +20,7 @@
         { "type": "string", "description": "The header has exactly this value." },
         {
           "type": "object",
-          "description": "The header's value matches this regular expression. Patterns use only anchors, literals, escaped dots, character classes and the quantifiers * + ?, which every regular expression engine reads the same way.",
+          "description": "The header's value matches this regular expression. The pattern must match the whole single-line value. Patterns use only ^ and $ at the ends, literals, character classes and the quantifiers * + ?, with any dot outside a class escaped, so every common engine reads them the same way.",
           "required": ["pattern"],
           "additionalProperties": false,
           "properties": { "pattern": { "type": "string" } }
@@ -36,7 +36,7 @@
     "title": { "type": "string", "minLength": 1 },
     "requires": {
       "$ref": "#/$defs/capabilities",
-      "description": "Capabilities the whole scenario needs. A harness without one of them reports the scenario as skipped. A scenario that goes through STALE requires stale, since SPEC.md does not say what a provider without it does."
+      "description": "Capabilities the whole scenario needs. A harness without one of them reports the scenario as skipped. A scenario that goes through STALE requires stale, since SPEC.md does not say what a provider without it does. The check enforces this only for scenarios with a step that expects STALE, so every scenario that goes through STALE has one."
     },
     "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset." },
     "options": {

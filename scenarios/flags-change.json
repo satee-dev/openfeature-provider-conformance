@@ -205,6 +205,13 @@
       }
     },
     {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
       "step": "expectEvents",
       "events": [
         {
@@ -273,9 +280,9 @@
       "step": "evaluate",
       "flag": "beta-banner",
       "type": "boolean",
-      "default": false,
+      "default": true,
       "expect": {
-        "value": false,
+        "value": true,
         "reason": "DISABLED"
       }
     }

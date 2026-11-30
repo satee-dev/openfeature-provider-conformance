@@ -128,6 +128,13 @@
       "count": 1
     },
     {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
       "step": "expectEvents",
       "events": [],
       "requires": [
