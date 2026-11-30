@@ -86,7 +86,8 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
 - Every flag has a `state` of `"ENABLED"` or `"DISABLED"` and a `defaultVariant` of `"on"` or `"off"`.
 - Every flag's `variants` has exactly the keys `on` and `off`, with `on` `true` and `off` `false`. Source: contract
   (the two variants); chosen by the suite, owner to confirm (that other values or extra variants reject the file).
-- No flag has `targeting`. Source: contract; that it rejects the file is inherited from Node, owner to confirm.
+- No flag has a `targeting` key, not even an empty `{}`. Source: contract ("No `targeting`"); that it rejects the
+  file is inherited from Node, owner to confirm.
 - `metadata.revision` is not lower than the revision of the file the provider holds. Source: owner.
 
 A file that fails any check is rejected as a whole: the provider keeps the flags it holds and the poll counts as

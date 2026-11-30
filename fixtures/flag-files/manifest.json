@@ -302,6 +302,12 @@
       "why": "a flag has targeting"
     },
     {
+      "file": "broken/targeting-empty.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag has an empty targeting object"
+    },
+    {
       "file": "broken/revision-negative.json",
       "expect": "rejected",
       "rule": "revision",
