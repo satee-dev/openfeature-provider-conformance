@@ -2,6 +2,9 @@
   "id": "poll-lower-revision",
   "title": "A file with a lower revision is rejected and the held flags stay",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "requires": [
+    "stale"
+  ],
   "steps": [
     {
       "step": "serve",
@@ -81,8 +84,7 @@
       "step": "expectStatus",
       "status": "STALE",
       "requires": [
-        "status",
-        "stale"
+        "status"
       ]
     },
     {
@@ -93,8 +95,7 @@
         }
       ],
       "requires": [
-        "events",
-        "stale"
+        "events"
       ]
     },
     {
@@ -147,8 +148,7 @@
       "step": "expectStatus",
       "status": "STALE",
       "requires": [
-        "status",
-        "stale"
+        "status"
       ]
     },
     {

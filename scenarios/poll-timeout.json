@@ -2,6 +2,9 @@
   "id": "poll-timeout",
   "title": "A request that never answers is abandoned after 5 s and evaluation does not wait for it",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "requires": [
+    "stale"
+  ],
   "steps": [
     {
       "step": "serve",
@@ -110,8 +113,7 @@
       "step": "expectStatus",
       "status": "STALE",
       "requires": [
-        "status",
-        "stale"
+        "status"
       ]
     },
     {
@@ -122,8 +124,7 @@
         }
       ],
       "requires": [
-        "events",
-        "stale"
+        "events"
       ]
     },
     {

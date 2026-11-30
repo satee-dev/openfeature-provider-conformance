@@ -68,8 +68,7 @@
     },
     {
       "step": "expectRequests",
-      "min": 1,
-      "max": 2
+      "count": 1
     },
     {
       "step": "expectStatus",

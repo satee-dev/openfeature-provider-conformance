@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 
@@ -174,18 +174,21 @@ function checkFlagFiles() {
 
 const ASSERTION_CAPABILITY = { expectStatus: "status", expectEvents: "events", expectLogs: "logs" };
 
-function needsStale(step) {
+function mentionsStale(step) {
   if (step.step === "expectStatus") return step.status === "STALE";
   if (step.step === "expectEvents") return step.events.some((event) => event.type === "PROVIDER_STALE");
+  if (step.step === "expectLogs") return step.lines.some((line) => line.category === "stale");
   return false;
 }
 
-function checkStep(where, step, path) {
+function checkStep(where, step, path, fixtures, etags) {
   const needed = ASSERTION_CAPABILITY[step.step];
   if (needed && !step.requires.includes(needed)) fail(where, `${step.step} must require ${needed}`);
-  if (needsStale(step) && !step.requires.includes("stale")) fail(where, "a step that expects STALE must require stale");
-  if (step.step === "serve" && step.file && !existsSync(join(root, "fixtures/flag-files", step.file.fixture))) {
-    fail(where, `fixture ${step.file.fixture} does not exist`);
+  if (step.step === "serve" && step.file) {
+    const { fixture, etag } = step.file;
+    if (!fixtures.includes(fixture)) fail(where, `fixture ${fixture} is not in the flag file manifest`);
+    if ((etags.get(etag) ?? fixture) !== fixture) fail(where, `ETag ${etag} already names ${etags.get(etag)}`);
+    etags.set(etag, fixture);
   }
   if (step.step !== "expectRequests") return;
   if (step.min !== undefined && step.min > step.max) fail(where, "min is above max");
@@ -207,6 +210,8 @@ function checkScenarios() {
   if (tags !== [...schema.$defs.capabilities.items.enum].sort().join()) {
     fail("capabilities.json", "names differ from the capabilities in schema/scenarios.schema.json");
   }
+  const manifest = readJson("fixtures/flag-files/manifest.json");
+  const fixtures = [manifest.base, ...manifest.fixtures.map((f) => f.file)];
   const files = readdirSync(join(root, "scenarios")).filter((f) => f.endsWith(".json"));
   if (files.length === 0) fail("scenarios", "no scenarios");
   for (const file of files) {
@@ -218,7 +223,13 @@ function checkScenarios() {
       fail(`scenarios/${file}`, "sdkKey must be a valid server key");
       continue;
     }
-    scenario.steps.forEach((step, index) => checkStep(`scenarios/${file} step ${index + 1}`, step, key.path));
+    if (scenario.steps.some(mentionsStale) && !scenario.requires?.includes("stale")) {
+      fail(`scenarios/${file}`, "goes through STALE, so the scenario must require stale");
+    }
+    const etags = new Map();
+    scenario.steps.forEach((step, index) =>
+      checkStep(`scenarios/${file} step ${index + 1}`, step, key.path, fixtures, etags),
+    );
   }
 }
 

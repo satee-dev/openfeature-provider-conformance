@@ -183,6 +183,101 @@
         "reason": "ERROR",
         "errorCode": "FLAG_NOT_FOUND"
       }
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r45.json",
+        "etag": "\"r45\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "headers": {
+          "If-None-Match": "\"r44\""
+        }
+      }
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_CONFIGURATION_CHANGED",
+          "flagsChanged": [
+            "beta-banner"
+          ]
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "DISABLED"
+      }
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r46.json",
+        "etag": "\"r46\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "headers": {
+          "If-None-Match": "\"r45\""
+        }
+      }
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": false,
+        "reason": "DISABLED"
+      }
     }
   ]
 }

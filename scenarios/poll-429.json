@@ -2,6 +2,9 @@
   "id": "poll-429",
   "title": "A 429 keeps the flags, reports STALE, keeps the interval, and a 304 recovers",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "requires": [
+    "stale"
+  ],
   "steps": [
     {
       "step": "serve",
@@ -73,8 +76,7 @@
       "step": "expectStatus",
       "status": "STALE",
       "requires": [
-        "status",
-        "stale"
+        "status"
       ]
     },
     {
@@ -85,8 +87,7 @@
         }
       ],
       "requires": [
-        "events",
-        "stale"
+        "events"
       ]
     },
     {

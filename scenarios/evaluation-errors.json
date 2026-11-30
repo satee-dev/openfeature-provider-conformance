@@ -45,6 +45,17 @@
     },
     {
       "step": "evaluate",
+      "flag": "no-such-flag",
+      "type": "string",
+      "default": "fallback",
+      "expect": {
+        "value": "fallback",
+        "reason": "ERROR",
+        "errorCode": "FLAG_NOT_FOUND"
+      }
+    },
+    {
+      "step": "evaluate",
       "flag": "beta-banner",
       "type": "string",
       "default": "fallback",
@@ -102,6 +113,30 @@
     },
     {
       "step": "evaluate",
+      "flag": "legacy-banner",
+      "type": "number",
+      "default": 7,
+      "expect": {
+        "value": 7,
+        "reason": "DISABLED"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "legacy-banner",
+      "type": "object",
+      "default": {
+        "fallback": true
+      },
+      "expect": {
+        "value": {
+          "fallback": true
+        },
+        "reason": "DISABLED"
+      }
+    },
+    {
+      "step": "evaluate",
       "flag": "beta-banner",
       "type": "boolean",
       "default": false,
@@ -114,6 +149,13 @@
     {
       "step": "expectRequests",
       "count": 0
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
     }
   ]
 }
