@@ -51,9 +51,10 @@ capability.
 
 - A skipped check is never counted as passed. Report it as skipped or pending in the test runner, by name: a scenario
   by its `id`, a step by the scenario `id`, its position counted from 1 and its kind (for example
-  `startup-403 #5 expectStatus`), a fixture by its `file`, and a vector by its `id`. The simplest way is one test per
-  step; if a whole scenario is one test, report it as pending whenever any of its steps was skipped, while its other
-  steps still run and can fail it.
+  `startup-403 #5 expectStatus`), a fixture by its `file`, a vector by its `id`, and a rollout evaluation by its
+  fixture's `file` and its vector's or keyless context's `id`, or its `targetingKey` for `vectors/rollout-10000.json`.
+  The simplest way is one test per step; if a whole scenario is one test, report it as pending whenever any of its
+  steps was skipped, while its other steps still run and can fail it.
 - A check the provider fails for a known reason is marked as a known failure in the test runner, with a link to an
   issue. It is not counted as passed either.
 - Without `logs`, the harness cannot compare lines, so `expectLogs` steps and the leak check below are reported as
