@@ -96,8 +96,20 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
 - Every flag has a `state` of `"ENABLED"` or `"DISABLED"` and a `defaultVariant` of `"on"` or `"off"`.
 - Every flag's `variants` has exactly the keys `on` and `off`, with `on` `true` and `off` `false`. Source: contract
   (the two variants); owner decision, 2026-11-30 (that other values or extra variants reject the file).
-- No flag has a `targeting` key, not even an empty `{}`. Source: contract ("No `targeting`"); that it rejects the
-  file is an owner decision, 2026-11-30.
+- A flag either has no `targeting` key, or it is rolled out: its `targeting` is equal, key order ignored, to
+  `{"fractional": [["on", N], ["off", W]]}`, where N and W are integers from 0 to 100 that sum to 100, and its
+  `defaultVariant` is `"off"`. N is the flag's share. Any other `targeting` rejects the file, among them: `{}`, `null`,
+  another operator or an extra key next to `fractional`, a first element saying what to bucket on, `off` before `on`,
+  more or fewer than two buckets, other variant names, weights that are missing, negative, not integers or do not sum
+  to 100, and `defaultVariant: "on"` with `targeting`. A weight written as a whole number with a fraction or exponent,
+  such as `10.0` or `1e1`, is unspecified. Source: owner decision, 2026-12-02. Writing every share in exactly one way
+  keeps the rule exact for every provider, and keeps a provider from running other JSON Logic taken from a file.
+  The app writes a rolled-out flag only for shares from 1 to 99; at 0 and 100 it writes a plain flag with
+  `defaultVariant` `"off"` or `"on"`, but a provider accepts the rolled-out form at 0 and 100 too. Source: owner
+  decision, 2026-12-02.
+  Before 2026-12-02 no flag had a `targeting` key, not even an empty `{}`, and any `targeting` rejected the file.
+  Source of that rule: contract ("No `targeting`"); that it rejected the file was an owner decision, 2026-11-30.
+  A `/v1/` file still follows it.
 - No object, at any depth, has the same member name twice. Names are compared after decoding escapes, so `"on"` and
   `"\u006fn"` are the same name, and compared exactly, without Unicode normalization. Source: owner decision,
   2026-11-30. JSON parsers disagree on such a file: some refuse it, some keep the first value and most keep the last, so
@@ -110,7 +122,8 @@ failed. Source: owner (held flags are kept); owner decision, 2026-11-30 (the who
 lower revision counts as a failed poll rather than being skipped silently).
 
 A flag whose `state` is `"DISABLED"` does not make the file fail; it is evaluated as disabled (see Evaluation).
-The contract says the app never writes one. Source: owner decision, 2026-11-30.
+The contract says the app never writes one. Source: owner decision, 2026-11-30. The same holds for a rolled-out flag
+whose `state` is `"DISABLED"`. Source: owner decision, 2026-12-02.
 
 Other keys on a flag, `$schema` and `metadata.publishedAt` are not read. Source: owner decision, 2026-11-30. A file with
 the same revision as the one held but different flags is unspecified.
