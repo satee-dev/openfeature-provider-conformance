@@ -371,8 +371,8 @@ function expectedRolloutEvaluation(flag, share, targetingKey) {
   return { value: variant === "on", reason: "TARGETING_MATCH", variant };
 }
 
-// The served file is the one held by the time a rollout evaluation runs, since every such step follows the poll
-// that loads it; a step that does not is reported rather than checked against the wrong file.
+// The last accepted file served is the one held once a rollout evaluation runs, since every such step follows the
+// poll that loads it; a step that does not is reported rather than checked against the wrong file.
 function checkRolloutEvaluation(where, step, servedEntry) {
   if (!["TARGETING_MATCH", "DEFAULT"].includes(step.expect.reason)) return;
   const share = servedEntry?.flags?.[step.flag]?.rollout;
@@ -394,9 +394,9 @@ function checkStep(where, step, scenario) {
     }
   }
   if (step.step === "evaluate") checkRolloutEvaluation(where, step, entries.get(scenario.served));
-  if (step.step === "serve") scenario.served = step.file?.fixture;
   if (step.step === "serve" && step.file) {
     const { fixture, etag } = step.file;
+    if (entries.get(fixture)?.expect === "accepted") scenario.served = fixture;
     if (!fixtures.includes(fixture)) fail(where, `fixture ${fixture} is not in the flag file manifest`);
     if ((etags.get(etag) ?? fixture) !== fixture) fail(where, `ETag ${etag} already names ${etags.get(etag)}`);
     etags.set(etag, fixture);
@@ -414,14 +414,14 @@ function checkStep(where, step, scenario) {
   }
 }
 
-function checkScenarios() {
+function checkScenarios(manifest) {
   const { capabilities } = readJson("capabilities.json");
   const schema = readJson("schema/scenarios.schema.json");
   const tags = Object.keys(capabilities).sort().join();
   if (tags !== [...schema.$defs.capabilities.items.enum].sort().join()) {
     fail("capabilities.json", "names differ from the capabilities in schema/scenarios.schema.json");
   }
-  const manifest = readJson("fixtures/flag-files/manifest.json");
+  if (!manifest) return;
   const fixtures = [manifest.base, ...manifest.fixtures.map((f) => f.file)];
   const entries = new Map(manifest.fixtures.map((f) => [f.file, f]));
   const files = readdirSync(join(root, "scenarios")).filter((f) => f.endsWith(".json"));
@@ -445,8 +445,9 @@ function checkScenarios() {
 
 checkKeyVectors();
 checkPathIdVectors();
-checkRolloutVectors(checkFlagFiles());
-checkScenarios();
+const manifest = checkFlagFiles();
+checkRolloutVectors(manifest);
+checkScenarios(manifest);
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
