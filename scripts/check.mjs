@@ -173,9 +173,23 @@ function ruleProblems(file) {
     const onAndOff = isObject(variants) && Object.keys(variants).sort().join() === "off,on";
     if (!onAndOff || variants.on !== true || variants.off !== false) problems.add("variants");
     if (flag.defaultVariant !== "on" && flag.defaultVariant !== "off") problems.add("default-variant");
-    if ("targeting" in flag) problems.add("targeting");
+    if ("targeting" in flag && (rolloutShare(flag.targeting) === undefined || flag.defaultVariant !== "off")) {
+      problems.add("targeting");
+    }
   }
   return [...problems];
+}
+
+const isWeight = (value) => Number.isInteger(value) && value >= 0;
+
+function rolloutShare(targeting) {
+  if (!isObject(targeting) || Object.keys(targeting).join() !== "fractional") return undefined;
+  const buckets = targeting.fractional;
+  if (!Array.isArray(buckets) || buckets.length !== 2) return undefined;
+  const [on, off] = buckets;
+  if (!Array.isArray(on) || on.length !== 2 || on[0] !== "on" || !isWeight(on[1])) return undefined;
+  if (!Array.isArray(off) || off.length !== 2 || off[0] !== "off" || !isWeight(off[1])) return undefined;
+  return on[1] + off[1] === 100 ? on[1] : undefined;
 }
 
 function expectedEvaluation(flag) {

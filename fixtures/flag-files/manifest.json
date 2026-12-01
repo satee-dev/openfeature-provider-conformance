@@ -299,13 +299,97 @@
       "file": "broken/targeting.json",
       "expect": "rejected",
       "rule": "targeting",
-      "why": "a flag has targeting"
+      "why": "a flag's targeting is an if rule, not fractional"
     },
     {
       "file": "broken/targeting-empty.json",
       "expect": "rejected",
       "rule": "targeting",
       "why": "a flag has an empty targeting object"
+    },
+    {
+      "file": "broken/targeting-bucketing-value.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional names what to bucket on, {\"var\": \"targetingKey\"}, before its buckets"
+    },
+    {
+      "file": "broken/targeting-extra-key.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's targeting has an if next to its fractional"
+    },
+    {
+      "file": "broken/targeting-off-first.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional lists off before on"
+    },
+    {
+      "file": "broken/targeting-one-bucket.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional has only the on bucket, at 100"
+    },
+    {
+      "file": "broken/targeting-three-buckets.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional has three buckets, which sum to 100"
+    },
+    {
+      "file": "broken/targeting-variant-name.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional names a variant yes instead of on"
+    },
+    {
+      "file": "broken/targeting-relative-weights.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional weights are 1 and 9, which flagd reads as 10%, but do not sum to 100"
+    },
+    {
+      "file": "broken/targeting-weight-fraction.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional weights are 10.5 and 89.5, which sum to 100 but are not integers"
+    },
+    {
+      "file": "broken/targeting-weight-negative.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional weights are -10 and 110, which sum to 100"
+    },
+    {
+      "file": "broken/targeting-weight-missing.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional buckets have no weights, which flagd reads as 1 each"
+    },
+    {
+      "file": "broken/targeting-weight-string.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's fractional weights are the strings \"10\" and \"90\""
+    },
+    {
+      "file": "broken/targeting-null.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a flag's targeting is null"
+    },
+    {
+      "file": "broken/targeting-default-on.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a rolled-out flag has defaultVariant on"
+    },
+    {
+      "file": "broken/duplicate-in-targeting.json",
+      "expect": "rejected",
+      "rule": "duplicate-name",
+      "why": "a flag's targeting names fractional twice, once at 10% and once at 50%"
     },
     {
       "file": "broken/duplicate-flag.json",
