@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/rollout.schema.json",
   "title": "Rollout vectors",
-  "description": "Rolled-out flags, each with targeting keys and the variant each key gets at each share the fixtures roll that flag out to, and contexts without a usable targeting key. The harness runs a flag's vectors, and the keyless contexts, against every accepted fixture the manifest lists with a rollout entry for that flag. At a share two flags have in common, each flag is on for a key the other is off for, so a provider that leaves the flag key out of the bucketing fails.",
+  "description": "Rolled-out flags, each with targeting keys and the variant each key gets at each share the fixtures roll that flag out to, and contexts without a usable targeting key. The harness runs a flag's vectors, and the keyless contexts, against every accepted fixture the manifest lists with a rollout entry for that flag. Every two flags have a share between 0 and 100 in common, at which an accepted fixture rolls out both and each flag is on for a key the other is off for, so a provider that leaves the flag key out of the bucketing, or reuses one flag's result for another, fails.",
   "type": "object",
   "required": ["flags", "keyless"],
   "additionalProperties": false,
