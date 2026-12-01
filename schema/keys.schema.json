@@ -27,7 +27,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "outcome": { "const": "accepted" },
-                  "path": { "type": "string", "pattern": "^/v1/[0-9a-f]{32}/flags\\.json$" }
+                  "path": { "type": "string", "pattern": "^/v2/[0-9a-f]{32}/flags\\.json$" }
                 }
               },
               {
