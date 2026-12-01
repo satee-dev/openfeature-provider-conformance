@@ -530,6 +530,12 @@
       "why": "a rolled-out flag has defaultVariant on"
     },
     {
+      "file": "broken/targeting-disabled.json",
+      "expect": "rejected",
+      "rule": "targeting",
+      "why": "a DISABLED flag's fractional lists off before on"
+    },
+    {
       "file": "broken/duplicate-in-targeting.json",
       "expect": "rejected",
       "rule": "duplicate-name",
