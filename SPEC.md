@@ -103,7 +103,7 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
   `defaultVariant` is `"off"`. N is the flag's share. Any other `targeting` rejects the file, among them: `{}`, `null`,
   another operator or an extra key next to `fractional`, a first element saying what to bucket on, `off` before `on`,
   more or fewer than two buckets, other variant names, weights that are missing, negative, not integers or do not sum
-  to 100, and `defaultVariant: "on"` with `targeting`. A weight written as a whole number with a fraction or exponent,
+  to 100, and `defaultVariant: "on"` with `targeting`, whatever the flag's `state`. A weight written as a whole number with a fraction or exponent,
   such as `10.0` or `1e1`, is unspecified. Source: owner decision, 2026-12-02. Writing every share in exactly one way
   keeps the rule exact for every provider, and keeps a provider from running other JSON Logic taken from a file.
   The app writes a rolled-out flag only for shares from 1 to 99; at 0 and 100 it writes a plain flag with
@@ -338,8 +338,8 @@ rolled-out flag with share N gives:
 
 For example, F = `rollout-4` and K = `user-00040` give the input `82 69 726f6c6c6f75742d34 6a 757365722d3030303430`,
 `h` = 31249428 and bucket 0, so that key is `on` at every share from 1 up. `vectors/rollout.json` has more keys with
-their input, hash and bucket, including the edges at 10 and 50, a key on each side of the 23/24-byte header change,
-and keys that are not ASCII.
+their input, hash and bucket, including the edges at 10 and 50, a key on each side of the 23/24-byte and the 255/256-byte
+header changes, and keys that are not ASCII.
 
 What follows from it:
 
