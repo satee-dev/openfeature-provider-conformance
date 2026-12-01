@@ -12,7 +12,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["status", "events", "stale", "logs"] }
+      "items": { "enum": ["status", "events", "stale", "logs", "non-string-targeting-key"] }
     },
     "etag": { "type": "string", "pattern": "^\"[\\x21\\x23-\\x7e]+\"$" },
     "headerValue": {
@@ -29,7 +29,10 @@
     },
     "status": { "enum": ["NOT_READY", "READY", "STALE", "ERROR", "FATAL"] },
     "errorCode": { "enum": ["PROVIDER_NOT_READY", "FLAG_NOT_FOUND", "TYPE_MISMATCH", "GENERAL"] },
-    "flagKey": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+    "flagKey": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "targetingKey": {
+      "description": "The targeting key of the evaluation context, of any JSON type. Left out, the evaluation context has no targeting key. A value that is not a string needs the non-string-targeting-key capability."
+    }
   },
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Equals the file name without .json." },
@@ -134,6 +137,8 @@
               "flag": { "$ref": "#/$defs/flagKey" },
               "type": { "enum": ["boolean", "string", "number", "object"] },
               "default": {},
+              "targetingKey": { "$ref": "#/$defs/targetingKey" },
+              "requires": { "$ref": "#/$defs/capabilities" },
               "expect": {
                 "type": "object",
                 "required": ["value", "reason"],
@@ -141,7 +146,7 @@
                 "properties": {
                   "value": {},
                   "variant": { "enum": ["on", "off"] },
-                  "reason": { "enum": ["STATIC", "DISABLED", "ERROR"] },
+                  "reason": { "enum": ["STATIC", "TARGETING_MATCH", "DEFAULT", "DISABLED", "ERROR"] },
                   "errorCode": { "$ref": "#/$defs/errorCode" }
                 }
               }

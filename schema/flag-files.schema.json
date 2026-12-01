@@ -13,7 +13,7 @@
       "oneOf": [
         {
           "type": "object",
-          "description": "A boolean evaluation returns this value and variant with reason STATIC.",
+          "description": "A boolean evaluation, with or without a targeting key, returns this value and variant with reason STATIC.",
           "required": ["value", "variant", "reason"],
           "additionalProperties": false,
           "properties": {
@@ -21,6 +21,13 @@
             "variant": { "enum": ["on", "off"] },
             "reason": { "const": "STATIC" }
           }
+        },
+        {
+          "type": "object",
+          "description": "A flag rolled out to this share, the flag of vectors/rollout.json. A boolean evaluation with each targeting key in vectors/rollout.json returns its variant at this share, true for on and false for off, with reason TARGETING_MATCH and no error code. With each of its keyless contexts it returns false, variant off and reason DEFAULT, with no error code. When vectors/rollout-10000.json lists this share, each of its targeting keys returns its variant at this share the same way.",
+          "required": ["rollout"],
+          "additionalProperties": false,
+          "properties": { "rollout": { "type": "integer", "minimum": 0, "maximum": 100 } }
         },
         {
           "type": "object",

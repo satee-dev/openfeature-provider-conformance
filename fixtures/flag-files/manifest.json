@@ -206,6 +206,86 @@
       ]
     },
     {
+      "file": "valid/rollout-0.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "rollout": 0
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/rollout-10.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "rollout": 10
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/rollout-50.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "rollout": 50
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/rollout-100.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "rollout": 100
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
       "file": "broken/truncated.json",
       "expect": "rejected",
       "rule": "not-json",

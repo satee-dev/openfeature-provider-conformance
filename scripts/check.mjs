@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
+import { bucket, bucketingInput, murmurHash3x86_32 } from "./bucket.mjs";
 
 const root = join(import.meta.dirname, "..");
 const errors = [];
@@ -194,6 +195,7 @@ function rolloutShare(targeting) {
 
 function expectedEvaluation(flag) {
   if (flag.state === "DISABLED") return { reason: "DISABLED" };
+  if ("targeting" in flag) return { rollout: rolloutShare(flag.targeting) };
   return { value: flag.variants[flag.defaultVariant], variant: flag.defaultVariant, reason: "STATIC" };
 }
 
@@ -248,6 +250,107 @@ function checkFlagFiles() {
   }
 }
 
+const ON_COUNTS_10000 = { 10: 1002, 50: 4994 };
+const WORST_DEVIATION_10000 = 0.5;
+
+function rolloutSharesInManifest() {
+  const manifest = readJson("fixtures/flag-files/manifest.json");
+  const shares = new Map();
+  for (const fixture of manifest.fixtures) {
+    for (const [flag, evaluation] of Object.entries(fixture.flags ?? {})) {
+      if (evaluation.rollout !== undefined) shares.set(`${fixture.file} ${flag}`, { flag, share: evaluation.rollout });
+    }
+  }
+  return shares;
+}
+
+function failUnlessRaisingKeepsUsers(where, expect) {
+  const shares = Object.keys(expect).map(Number).sort((a, b) => a - b);
+  for (let i = 1; i < shares.length; i++) {
+    if (expect[shares[i - 1]] === "on" && expect[shares[i]] !== "on") {
+      fail(where, `on at ${shares[i - 1]} but not at ${shares[i]}, so raising the share drops it`);
+    }
+  }
+}
+
+function checkRolloutVectors() {
+  const path = "vectors/rollout.json";
+  const data = validate(path, "schema/rollout.schema.json");
+  if (!data) return;
+  failOnRepeats(path, [...data.vectors, ...data.keyless].map((v) => v.id));
+  failOnRepeats(path, data.vectors.map((v) => v.targetingKey));
+  const shares = Object.keys(data.vectors[0].expect).sort().join();
+  for (const vector of data.vectors) {
+    const where = `${path} ${vector.id}`;
+    const input = Buffer.from(bucketingInput(data.flag, vector.targetingKey)).toString("hex");
+    if (vector.input !== input) fail(where, `input should be ${input}`);
+    const hash = murmurHash3x86_32(bucketingInput(data.flag, vector.targetingKey));
+    if (vector.hash !== hash) fail(where, `hash should be ${hash}`);
+    const expectedBucket = bucket(data.flag, vector.targetingKey);
+    if (vector.bucket !== expectedBucket) fail(where, `bucket should be ${expectedBucket}`);
+    if (Object.keys(vector.expect).sort().join() !== shares) fail(where, `expect should list the shares ${shares}`);
+    for (const [share, variant] of Object.entries(vector.expect)) {
+      const expected = expectedBucket < Number(share) ? "on" : "off";
+      if (variant !== expected) fail(where, `should be ${expected} at ${share}`);
+    }
+    failUnlessRaisingKeepsUsers(where, vector.expect);
+  }
+  for (const context of data.keyless) {
+    const needsCapability = "targetingKey" in context && typeof context.targetingKey !== "string";
+    if (needsCapability !== Boolean(context.requires)) {
+      fail(`${path} ${context.id}`, "requires non-string-targeting-key exactly when targetingKey is not a string");
+    }
+    if (typeof context.targetingKey === "string" && context.targetingKey !== "") {
+      fail(`${path} ${context.id}`, "a non-empty string is a usable targeting key");
+    }
+  }
+
+  const manifestShares = rolloutSharesInManifest();
+  for (const [where, { flag, share }] of manifestShares) {
+    if (flag !== data.flag) fail(`fixtures/flag-files/manifest.json ${where}`, `only ${data.flag} has rollout vectors`);
+    else if (!(String(share) in data.vectors[0].expect)) fail(path, `no expect lists share ${share}, which ${where} uses`);
+  }
+  const covered = new Set([...manifestShares.values()].map(({ share }) => share));
+  for (const share of shares.split(",")) {
+    if (!covered.has(Number(share))) fail(path, `share ${share} has no fixture in the manifest`);
+  }
+
+  checkRolloutVectors10000(data.flag, covered);
+}
+
+function checkRolloutVectors10000(flag, covered) {
+  const path = "vectors/rollout-10000.json";
+  const data = validate(path, "schema/rollout-10000.schema.json");
+  if (!data) return;
+  if (data.flag !== flag) fail(path, `flag should be ${flag}, the flag the fixtures roll out`);
+  const keys = Array.from({ length: 10_000 }, (_, i) => `user-${String(i).padStart(5, "0")}`);
+  const buckets = keys.map((key) => bucket(data.flag, key));
+  const onCounts = new Map(data.shares.map((share) => [share, 0]));
+  data.vectors.forEach((vector, i) => {
+    const where = `${path} ${vector.targetingKey}`;
+    if (vector.targetingKey !== keys[i]) return fail(where, `entry ${i} should be ${keys[i]}`);
+    if (Object.keys(vector.expect).sort().join() !== data.shares.map(String).sort().join()) {
+      return fail(where, "expect should list exactly the shares");
+    }
+    for (const share of data.shares) {
+      const expected = buckets[i] < share ? "on" : "off";
+      if (vector.expect[share] !== expected) fail(where, `should be ${expected} at ${share}`);
+      if (vector.expect[share] === "on") onCounts.set(share, onCounts.get(share) + 1);
+    }
+    failUnlessRaisingKeepsUsers(where, vector.expect);
+  });
+  for (const share of data.shares) {
+    if (!covered.has(share)) fail(path, `share ${share} has no fixture in the manifest`);
+  }
+  for (const [share, count] of Object.entries(ON_COUNTS_10000)) {
+    if (onCounts.get(Number(share)) !== count) fail(path, `${count} keys should be on at ${share}, not ${onCounts.get(Number(share))}`);
+  }
+  for (let share = 0; share <= 100; share++) {
+    const deviation = Math.abs(buckets.filter((b) => b < share).length / 100 - share);
+    if (deviation > WORST_DEVIATION_10000) fail(path, `at ${share} the on share is ${deviation} points off`);
+  }
+}
+
 const ASSERTION_CAPABILITY = { expectStatus: "status", expectEvents: "events", expectLogs: "logs" };
 
 function mentionsStale(step) {
@@ -260,6 +363,9 @@ function mentionsStale(step) {
 function checkStep(where, step, path, fixtures, etags) {
   const needed = ASSERTION_CAPABILITY[step.step];
   if (needed && !step.requires.includes(needed)) fail(where, `${step.step} must require ${needed}`);
+  if (step.step === "evaluate" && "targetingKey" in step && typeof step.targetingKey !== "string") {
+    if (!step.requires?.includes("non-string-targeting-key")) fail(where, "must require non-string-targeting-key");
+  }
   if (step.step === "serve" && step.file) {
     const { fixture, etag } = step.file;
     if (!fixtures.includes(fixture)) fail(where, `fixture ${fixture} is not in the flag file manifest`);
@@ -312,6 +418,7 @@ function checkScenarios() {
 checkKeyVectors();
 checkPathIdVectors();
 checkFlagFiles();
+checkRolloutVectors();
 checkScenarios();
 
 if (errors.length > 0) {

@@ -10,13 +10,15 @@ Pin a tag (such as `v0.1.0`) or a commit SHA, never a branch, so a change here n
 itself. A git submodule at the tag is the simplest way; vendoring a copy or downloading the tag's tarball in CI works
 too. The harness reads these files:
 
-| Path                    | What it holds                                                                    |
-|-------------------------|----------------------------------------------------------------------------------|
-| `vectors/keys.json`     | keys and whether creating a provider with them succeeds                          |
-| `vectors/path-ids.json` | key bodies and the path ID and request path each one gives                       |
-| `fixtures/flag-files/`  | `manifest.json`, and the valid and broken flag files it and the scenarios name   |
-| `scenarios/*.json`      | HTTP scenarios on a virtual clock                                                |
-| `capabilities.json`     | the capability tags a scenario or step can require                               |
+| Path                         | What it holds                                                                     |
+|------------------------------|-----------------------------------------------------------------------------------|
+| `vectors/keys.json`          | keys and whether creating a provider with them succeeds                           |
+| `vectors/path-ids.json`      | key bodies and the path ID and request path each one gives                        |
+| `vectors/rollout.json`       | targeting keys and their variant at each share, and contexts without a usable key |
+| `vectors/rollout-10000.json` | 10,000 targeting keys and their variant at 10% and 50%                            |
+| `fixtures/flag-files/`       | `manifest.json`, and the valid and broken flag files it and the scenarios name    |
+| `scenarios/*.json`           | HTTP scenarios on a virtual clock                                                 |
+| `capabilities.json`          | the capability tags a scenario or step can require                                |
 
 Each data file's schema in `schema/` describes its fields, and the scenario schema defines what each step does.
 SPEC.md is the behavior in words. Where the data and SPEC.md disagree, SPEC.md is right: open an issue here so the data
@@ -56,6 +58,8 @@ capability.
   issue. It is not counted as passed either.
 - Without `logs`, the harness cannot compare lines, so `expectLogs` steps and the leak check below are reported as
   skipped. SPEC.md says the host can always supply the logger, so a provider is expected to support `logs`.
+- `non-string-targeting-key` is for SDKs whose evaluation context can hold a targeting key of another type. An SDK
+  that types the targeting key as a string lacks it.
 - If a provider lacks a capability its SDK has, that is a bug in the provider, not a skip.
 
 ## What the harness does
@@ -86,7 +90,13 @@ Each fixture runs as a short scenario, with the same step semantics as the scena
 3. Evaluate and compare:
    - `accepted`: each flag in `flags` evaluates as a boolean as listed. Pass the opposite of the listed value as the
      default; for a `DISABLED` flag pass any default and expect it back with reason `DISABLED` and no error code. Each key in `absent`
-     gives `FLAG_NOT_FOUND`.
+     gives `FLAG_NOT_FOUND`. Without a `rollout` entry, evaluate with no targeting key.
+     A flag listed as `rollout: N` is the flag of `vectors/rollout.json`, rolled out to N. Evaluate it once with each
+     vector's `targetingKey`, passing the opposite of `expect[N]` as the default, and expect that variant, `true` for
+     `on` and `false` for `off`, with reason `TARGETING_MATCH` and no error code. Evaluate it once with each `keyless`
+     context, passing `true` as the default, and expect `false`, variant `off` and reason `DEFAULT` with no error code.
+     When `vectors/rollout-10000.json` lists N in `shares`, evaluate it with each of its keys the same way, against the
+     same provider: one fresh provider per fixture, not per key.
    - `rejected`: every flag in base evaluates as it did before, the status is still `READY`, since one failed poll
      does not make a provider `STALE`, and the lines logged at `info` or above since `start` are exactly one
      `file-rejected` at `warn`. The status check needs `status` and the log check needs `logs`.
@@ -100,6 +110,8 @@ Run each scenario's steps in order. At `start`, create the provider with `sdkKey
 to the provider's own options (`pollIntervalMs` is in milliseconds; convert it if the provider takes another unit). Rules that
 apply to every step:
 
+- **Evaluate with the step's targeting key.** An `evaluate` step with `targetingKey` passes an evaluation context with
+  that targeting key; one without passes a context with no targeting key.
 - **Start in the background.** `start` hands the provider to the SDK with the call that waits for it to be ready, and
   runs that call in the background (a thread, fiber or task), so `expectStartup` can ask whether it has returned.
 - **Settle after every step.** Before the next step, wait until every request the provider has started has reached the

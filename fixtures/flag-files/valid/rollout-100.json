@@ -1,0 +1,57 @@
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "metadata": {
+    "revision": 53,
+    "publishedAt": "2026-12-02T09:20:00Z"
+  },
+  "flags": {
+    "beta-banner": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "on"
+    },
+    "paused-rollout": {
+      "state": "DISABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "targeting": {
+        "fractional": [
+          [
+            "on",
+            10
+          ],
+          [
+            "off",
+            90
+          ]
+        ]
+      }
+    },
+    "rollout-4": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "targeting": {
+        "fractional": [
+          [
+            "on",
+            100
+          ],
+          [
+            "off",
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -6,7 +6,8 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "generate:rollout-10000": "node scripts/generate-rollout-10000.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0"

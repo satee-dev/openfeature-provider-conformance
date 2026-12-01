@@ -1,0 +1,197 @@
+{
+  "flag": "rollout-4",
+  "vectors": [
+    {
+      "id": "user-00000",
+      "targetingKey": "user-00000",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303030",
+      "hash": 3064627219,
+      "bucket": 71,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "off",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00040",
+      "targetingKey": "user-00040",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303430",
+      "hash": 31249428,
+      "bucket": 0,
+      "expect": {
+        "0": "off",
+        "10": "on",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00046",
+      "targetingKey": "user-00046",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303436",
+      "hash": 417693188,
+      "bucket": 9,
+      "expect": {
+        "0": "off",
+        "10": "on",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00062",
+      "targetingKey": "user-00062",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303632",
+      "hash": 433718457,
+      "bucket": 10,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00015",
+      "targetingKey": "user-00015",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303135",
+      "hash": 2129425572,
+      "bucket": 49,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00275",
+      "targetingKey": "user-00275",
+      "input": "8269726f6c6c6f75742d346a757365722d3030323735",
+      "hash": 2183356839,
+      "bucket": 50,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "off",
+        "100": "on"
+      }
+    },
+    {
+      "id": "user-00085",
+      "targetingKey": "user-00085",
+      "input": "8269726f6c6c6f75742d346a757365722d3030303835",
+      "hash": 4281074285,
+      "bucket": 99,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "off",
+        "100": "on"
+      }
+    },
+    {
+      "id": "u-23-bytes",
+      "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuu",
+      "input": "8269726f6c6c6f75742d34777575757575757575757575757575757575757575757575",
+      "hash": 1885887182,
+      "bucket": 43,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "u-24-bytes",
+      "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuuu",
+      "input": "8269726f6c6c6f75742d347818757575757575757575757575757575757575757575757575",
+      "hash": 1196412292,
+      "bucket": 27,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "cyrillic",
+      "targetingKey": "ключ-пользователя",
+      "input": "8269726f6c6c6f75742d347821d0bad0bbd18ed1872dd0bfd0bed0bbd18cd0b7d0bed0b2d0b0d182d0b5d0bbd18f",
+      "hash": 1130680249,
+      "bucket": 26,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "rocket-emoji",
+      "targetingKey": "🚀",
+      "input": "8269726f6c6c6f75742d3464f09f9a80",
+      "hash": 2339262125,
+      "bucket": 54,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "off",
+        "100": "on"
+      }
+    },
+    {
+      "id": "e-acute-precomposed",
+      "targetingKey": "\u00e9",
+      "input": "8269726f6c6c6f75742d3462c3a9",
+      "hash": 535306341,
+      "bucket": 12,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "on",
+        "100": "on"
+      }
+    },
+    {
+      "id": "e-acute-combining",
+      "targetingKey": "e\u0301",
+      "input": "8269726f6c6c6f75742d346365cc81",
+      "hash": 4096271406,
+      "bucket": 95,
+      "expect": {
+        "0": "off",
+        "10": "off",
+        "50": "off",
+        "100": "on"
+      }
+    }
+  ],
+  "keyless": [
+    {
+      "id": "absent"
+    },
+    {
+      "id": "empty",
+      "targetingKey": ""
+    },
+    {
+      "id": "number",
+      "targetingKey": 5,
+      "requires": [
+        "non-string-targeting-key"
+      ]
+    },
+    {
+      "id": "boolean",
+      "targetingKey": true,
+      "requires": [
+        "non-string-targeting-key"
+      ]
+    }
+  ]
+}

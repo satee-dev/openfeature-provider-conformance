@@ -1,0 +1,229 @@
+{
+  "id": "rollout-evaluation",
+  "title": "A rolled-out flag buckets callers by targeting key, gives off without one, and keeps the error rows ahead",
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "status": 503
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json",
+        "absentHeaders": [
+          "If-None-Match"
+        ]
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": false
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/rollout-100.json",
+        "etag": "\"rollout-100\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 1000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": true,
+        "reason": "TARGETING_MATCH",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00085",
+      "expect": {
+        "value": true,
+        "reason": "TARGETING_MATCH",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "DEFAULT",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": true,
+      "targetingKey": "",
+      "expect": {
+        "value": false,
+        "reason": "DEFAULT",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": true,
+      "targetingKey": 5,
+      "requires": [
+        "non-string-targeting-key"
+      ],
+      "expect": {
+        "value": false,
+        "reason": "DEFAULT",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "string",
+      "default": "fallback",
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": "fallback",
+        "reason": "ERROR",
+        "errorCode": "TYPE_MISMATCH"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "number",
+      "default": 7,
+      "expect": {
+        "value": 7,
+        "reason": "ERROR",
+        "errorCode": "TYPE_MISMATCH"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "paused-rollout",
+      "type": "boolean",
+      "default": true,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": true,
+        "reason": "DISABLED"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "paused-rollout",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": true,
+        "reason": "DISABLED"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "no-such-flag",
+      "type": "boolean",
+      "default": true,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": true,
+        "reason": "ERROR",
+        "errorCode": "FLAG_NOT_FOUND"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    }
+  ]
+}
