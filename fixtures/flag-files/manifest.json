@@ -350,6 +350,26 @@
       ]
     },
     {
+      "file": "valid/rollout-two-flags.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "rollout-4": {
+          "rollout": 10
+        },
+        "rollout-5": {
+          "rollout": 10
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
       "file": "broken/truncated.json",
       "expect": "rejected",
       "rule": "not-json",

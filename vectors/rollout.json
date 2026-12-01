@@ -1,200 +1,359 @@
 {
-  "flag": "rollout-4",
-  "vectors": [
+  "flags": [
     {
-      "id": "user-00000",
-      "targetingKey": "user-00000",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303030",
-      "hash": 3064627219,
-      "bucket": 71,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
+      "flag": "rollout-4",
+      "vectors": [
+        {
+          "id": "user-00000",
+          "targetingKey": "user-00000",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303030",
+          "hash": 3064627219,
+          "bucket": 71,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00040",
+          "targetingKey": "user-00040",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303430",
+          "hash": 31249428,
+          "bucket": 0,
+          "expect": {
+            "0": "off",
+            "10": "on",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00046",
+          "targetingKey": "user-00046",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303436",
+          "hash": 417693188,
+          "bucket": 9,
+          "expect": {
+            "0": "off",
+            "10": "on",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00062",
+          "targetingKey": "user-00062",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303632",
+          "hash": 433718457,
+          "bucket": 10,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00015",
+          "targetingKey": "user-00015",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303135",
+          "hash": 2129425572,
+          "bucket": 49,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00275",
+          "targetingKey": "user-00275",
+          "input": "8269726f6c6c6f75742d346a757365722d3030323735",
+          "hash": 2183356839,
+          "bucket": 50,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        },
+        {
+          "id": "user-00085",
+          "targetingKey": "user-00085",
+          "input": "8269726f6c6c6f75742d346a757365722d3030303835",
+          "hash": 4281074285,
+          "bucket": 99,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        },
+        {
+          "id": "u-23-bytes",
+          "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuu",
+          "input": "8269726f6c6c6f75742d34777575757575757575757575757575757575757575757575",
+          "hash": 1885887182,
+          "bucket": 43,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "u-24-bytes",
+          "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuuu",
+          "input": "8269726f6c6c6f75742d347818757575757575757575757575757575757575757575757575",
+          "hash": 1196412292,
+          "bucket": 27,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "x-255-bytes",
+          "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "input": "8269726f6c6c6f75742d3478ff787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+          "hash": 2740896006,
+          "bucket": 63,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        },
+        {
+          "id": "x-256-bytes",
+          "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "input": "8269726f6c6c6f75742d3479010078787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+          "hash": 1208026550,
+          "bucket": 28,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "cyrillic",
+          "targetingKey": "ключ-пользователя",
+          "input": "8269726f6c6c6f75742d347821d0bad0bbd18ed1872dd0bfd0bed0bbd18cd0b7d0bed0b2d0b0d182d0b5d0bbd18f",
+          "hash": 1130680249,
+          "bucket": 26,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "rocket-emoji",
+          "targetingKey": "🚀",
+          "input": "8269726f6c6c6f75742d3464f09f9a80",
+          "hash": 2339262125,
+          "bucket": 54,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        },
+        {
+          "id": "e-acute-precomposed",
+          "targetingKey": "\u00e9",
+          "input": "8269726f6c6c6f75742d3462c3a9",
+          "hash": 535306341,
+          "bucket": 12,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "on",
+            "100": "on"
+          }
+        },
+        {
+          "id": "e-acute-combining",
+          "targetingKey": "e\u0301",
+          "input": "8269726f6c6c6f75742d346365cc81",
+          "hash": 4096271406,
+          "bucket": 95,
+          "expect": {
+            "0": "off",
+            "10": "off",
+            "50": "off",
+            "100": "on"
+          }
+        }
+      ]
     },
     {
-      "id": "user-00040",
-      "targetingKey": "user-00040",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303430",
-      "hash": 31249428,
-      "bucket": 0,
-      "expect": {
-        "0": "off",
-        "10": "on",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "user-00046",
-      "targetingKey": "user-00046",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303436",
-      "hash": 417693188,
-      "bucket": 9,
-      "expect": {
-        "0": "off",
-        "10": "on",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "user-00062",
-      "targetingKey": "user-00062",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303632",
-      "hash": 433718457,
-      "bucket": 10,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "user-00015",
-      "targetingKey": "user-00015",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303135",
-      "hash": 2129425572,
-      "bucket": 49,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "user-00275",
-      "targetingKey": "user-00275",
-      "input": "8269726f6c6c6f75742d346a757365722d3030323735",
-      "hash": 2183356839,
-      "bucket": 50,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
-    },
-    {
-      "id": "user-00085",
-      "targetingKey": "user-00085",
-      "input": "8269726f6c6c6f75742d346a757365722d3030303835",
-      "hash": 4281074285,
-      "bucket": 99,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
-    },
-    {
-      "id": "u-23-bytes",
-      "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuu",
-      "input": "8269726f6c6c6f75742d34777575757575757575757575757575757575757575757575",
-      "hash": 1885887182,
-      "bucket": 43,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "u-24-bytes",
-      "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuuu",
-      "input": "8269726f6c6c6f75742d347818757575757575757575757575757575757575757575757575",
-      "hash": 1196412292,
-      "bucket": 27,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "x-255-bytes",
-      "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "input": "8269726f6c6c6f75742d3478ff787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
-      "hash": 2740896006,
-      "bucket": 63,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
-    },
-    {
-      "id": "x-256-bytes",
-      "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "input": "8269726f6c6c6f75742d3479010078787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
-      "hash": 1208026550,
-      "bucket": 28,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "cyrillic",
-      "targetingKey": "ключ-пользователя",
-      "input": "8269726f6c6c6f75742d347821d0bad0bbd18ed1872dd0bfd0bed0bbd18cd0b7d0bed0b2d0b0d182d0b5d0bbd18f",
-      "hash": 1130680249,
-      "bucket": 26,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "rocket-emoji",
-      "targetingKey": "🚀",
-      "input": "8269726f6c6c6f75742d3464f09f9a80",
-      "hash": 2339262125,
-      "bucket": 54,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
-    },
-    {
-      "id": "e-acute-precomposed",
-      "targetingKey": "\u00e9",
-      "input": "8269726f6c6c6f75742d3462c3a9",
-      "hash": 535306341,
-      "bucket": 12,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "on",
-        "100": "on"
-      }
-    },
-    {
-      "id": "e-acute-combining",
-      "targetingKey": "e\u0301",
-      "input": "8269726f6c6c6f75742d346365cc81",
-      "hash": 4096271406,
-      "bucket": 95,
-      "expect": {
-        "0": "off",
-        "10": "off",
-        "50": "off",
-        "100": "on"
-      }
+      "flag": "rollout-5",
+      "vectors": [
+        {
+          "id": "user-00000",
+          "targetingKey": "user-00000",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303030",
+          "hash": 3436683188,
+          "bucket": 80,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "user-00040",
+          "targetingKey": "user-00040",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303430",
+          "hash": 3477623213,
+          "bucket": 80,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "user-00046",
+          "targetingKey": "user-00046",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303436",
+          "hash": 421696773,
+          "bucket": 9,
+          "expect": {
+            "10": "on"
+          }
+        },
+        {
+          "id": "user-00062",
+          "targetingKey": "user-00062",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303632",
+          "hash": 874006827,
+          "bucket": 20,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "user-00015",
+          "targetingKey": "user-00015",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303135",
+          "hash": 1067316021,
+          "bucket": 24,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "user-00275",
+          "targetingKey": "user-00275",
+          "input": "8269726f6c6c6f75742d356a757365722d3030323735",
+          "hash": 278332343,
+          "bucket": 6,
+          "expect": {
+            "10": "on"
+          }
+        },
+        {
+          "id": "user-00085",
+          "targetingKey": "user-00085",
+          "input": "8269726f6c6c6f75742d356a757365722d3030303835",
+          "hash": 322476535,
+          "bucket": 7,
+          "expect": {
+            "10": "on"
+          }
+        },
+        {
+          "id": "u-23-bytes",
+          "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuu",
+          "input": "8269726f6c6c6f75742d35777575757575757575757575757575757575757575757575",
+          "hash": 235385345,
+          "bucket": 5,
+          "expect": {
+            "10": "on"
+          }
+        },
+        {
+          "id": "u-24-bytes",
+          "targetingKey": "uuuuuuuuuuuuuuuuuuuuuuuu",
+          "input": "8269726f6c6c6f75742d357818757575757575757575757575757575757575757575757575",
+          "hash": 268124804,
+          "bucket": 6,
+          "expect": {
+            "10": "on"
+          }
+        },
+        {
+          "id": "x-255-bytes",
+          "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "input": "8269726f6c6c6f75742d3578ff787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+          "hash": 3481385912,
+          "bucket": 81,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "x-256-bytes",
+          "targetingKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "input": "8269726f6c6c6f75742d3579010078787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+          "hash": 472655969,
+          "bucket": 11,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "cyrillic",
+          "targetingKey": "ключ-пользователя",
+          "input": "8269726f6c6c6f75742d357821d0bad0bbd18ed1872dd0bfd0bed0bbd18cd0b7d0bed0b2d0b0d182d0b5d0bbd18f",
+          "hash": 4006629982,
+          "bucket": 93,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "rocket-emoji",
+          "targetingKey": "🚀",
+          "input": "8269726f6c6c6f75742d3564f09f9a80",
+          "hash": 3270338226,
+          "bucket": 76,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "e-acute-precomposed",
+          "targetingKey": "\u00e9",
+          "input": "8269726f6c6c6f75742d3562c3a9",
+          "hash": 2469549618,
+          "bucket": 57,
+          "expect": {
+            "10": "off"
+          }
+        },
+        {
+          "id": "e-acute-combining",
+          "targetingKey": "e\u0301",
+          "input": "8269726f6c6c6f75742d356365cc81",
+          "hash": 3508675078,
+          "bucket": 81,
+          "expect": {
+            "10": "off"
+          }
+        }
+      ]
     }
   ],
   "keyless": [

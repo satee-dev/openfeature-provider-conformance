@@ -24,24 +24,29 @@ const keyed = (variant) => ({ value: variant === "on", variant, reason: "TARGETI
 const keyless = { value: false, variant: "off", reason: "DEFAULT", errorCode: undefined };
 
 for (const fixture of manifest.fixtures) {
-  const share = fixture.flags?.[rollout.flag]?.rollout;
-  if (share === undefined) continue;
+  const rolledOut = rollout.flags.filter(({ flag }) => fixture.flags?.[flag]?.rollout !== undefined);
+  if (rolledOut.length === 0) continue;
   const core = new FlagdCore(undefined, silent);
   core.setConfigurations(readFileSync(join(root, "fixtures/flag-files", fixture.file), "utf8"));
-  const evaluate = (context, defaultValue) => core.resolveBooleanEvaluation(rollout.flag, defaultValue, context, silent);
+  for (const { flag, vectors } of rolledOut) {
+    crossCheck(core, `${fixture.file} ${flag}`, flag, fixture.flags[flag].rollout, vectors);
+  }
+}
 
-  for (const vector of rollout.vectors) {
+function crossCheck(core, where, flag, share, vectors) {
+  const evaluate = (context, defaultValue) => core.resolveBooleanEvaluation(flag, defaultValue, context, silent);
+  for (const vector of vectors) {
     const variant = vector.expect[share];
-    compare(`${fixture.file} ${vector.id}`, evaluate({ targetingKey: vector.targetingKey }, variant !== "on"), keyed(variant));
+    compare(`${where} ${vector.id}`, evaluate({ targetingKey: vector.targetingKey }, variant !== "on"), keyed(variant));
   }
   for (const context of rollout.keyless) {
     const evaluationContext = "targetingKey" in context ? { targetingKey: context.targetingKey } : {};
-    compare(`${fixture.file} keyless ${context.id}`, evaluate(evaluationContext, true), keyless);
+    compare(`${where} keyless ${context.id}`, evaluate(evaluationContext, true), keyless);
   }
-  if (rollout10000.shares.includes(share)) {
+  if (flag === rollout10000.flag && rollout10000.shares.includes(share)) {
     for (const vector of rollout10000.vectors) {
       const variant = vector.expect[share];
-      compare(`${fixture.file} ${vector.targetingKey}`, evaluate({ targetingKey: vector.targetingKey }, variant !== "on"), keyed(variant));
+      compare(`${where} ${vector.targetingKey}`, evaluate({ targetingKey: vector.targetingKey }, variant !== "on"), keyed(variant));
     }
   }
 }
