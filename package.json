@@ -7,9 +7,12 @@
   },
   "scripts": {
     "check": "node scripts/check.mjs",
-    "generate:rollout-10000": "node scripts/generate-rollout-10000.mjs"
+    "generate:rollout-10000": "node scripts/generate-rollout-10000.mjs",
+    "cross-check": "node scripts/cross-check-flagd-core.mjs"
   },
   "devDependencies": {
+    "@openfeature/core": "1.12.0",
+    "@openfeature/flagd-core": "5.0.0",
     "ajv": "8.20.0"
   }
 }

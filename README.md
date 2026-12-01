@@ -7,8 +7,10 @@ The behavior every Satee [OpenFeature](https://openfeature.dev) provider shares,
 - `vectors/`, `fixtures/`, `scenarios/` and `capabilities.json`: the data a harness runs, each described by a schema
   in `schema/`.
 
-`npm ci && npm run check` validates the data against the schemas and SPEC.md's rules. CI runs it on every pull
-request.
+`npm ci && npm run check` validates the data against the schemas and SPEC.md's rules. `npm run cross-check` evaluates
+the rollout vectors with flagd-core JS 5.0.0, the flagd library the Node provider pins, and fails on any key where it
+disagrees. CI runs both on every pull request. `npm run generate:rollout-10000` rewrites `vectors/rollout-10000.json`
+from the reference bucketing in `scripts/bucket.mjs`.
 
 ## License
 
