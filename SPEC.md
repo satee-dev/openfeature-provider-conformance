@@ -66,10 +66,12 @@ unspecified. Source: owner decision, 2026-11-30.
 - It sends `User-Agent: satee-openfeature-<language>/<version>`, where `<language>` is a lowercase name such as `node`
   or `ruby` and `<version>` is the provider package's version. Source: owner.
 - Before the provider holds a file, it sends no `If-None-Match`. Once it holds one, it sends `If-None-Match` with that
-  file's `ETag`, unchanged. After it rejects a file, it may send the rejected file's `ETag` instead, until it accepts
-  another file; a `304` for a rejected file is then a failed poll, not a success. Source: contract (the held file's
-  `ETag`); owner decision, 2026-11-30 (the rejected file's `ETag`).
-- The edge sends an `ETag` with every `200`. A `200` without one is unspecified. Source: contract.
+  file's `ETag`, unchanged. After it rejects a file, it may send the latest rejected file's `ETag` instead, until it
+  accepts another file; a `304` for a rejected file is then a failed poll, not a success. Source: contract (the held
+  file's `ETag`); owner decision, 2026-11-30 (the rejected file's `ETag`).
+- The edge sends an `ETag` with every `200`. A `200` without one is unspecified, except whether its rejection is logged
+  (see Polling). Source: contract (an `ETag` on every `200`); owner decision, 2026-12-01 (logging a rejection without
+  one).
 - A request that has not delivered its whole body 5 s after it was sent is abandoned and counts as a failed poll.
   Source: owner decision, 2026-11-30.
 - There is never more than one request in flight. Source: owner decision, 2026-11-30.
@@ -142,7 +144,14 @@ the end of the request is an owner decision, 2026-11-30.
 | any other `5xx`, any other status              | kept                       | failure      | poll interval                    |
 | timeout or network error                       | kept                       | failure      | poll interval                    |
 
-The same rejected file served again (same `ETag`) is still a failure. Source: owner.
+The provider remembers the latest file it rejected: its `ETag` and why it was rejected. Rejecting another file replaces
+it, and accepting a file forgets it; nothing else does, not a `304` for the held file and not any other poll outcome. A
+`200` with the remembered `ETag` is that file served again: still a failure, and not logged as rejected again. Whether
+the provider reads its body again is unspecified. A file without an `ETag` counts as served again when the remembered
+file had none too and this one is rejected for the same reason; how finely reasons are told apart is up to the provider.
+So with bad files A, B, A served in turn, the second A is logged as rejected again, while A served twice in a row is
+logged once. Source: owner (a file served again is still a failure); owner decision, 2026-12-01 (only the latest
+rejected file is remembered, until a file is accepted).
 
 ### Retry-After
 
@@ -226,7 +235,7 @@ Source: owner decision, 2026-11-30, except where marked.
 | `key-not-found`   | `error` | a `404` arrives while the provider is not already in `ERROR` for a `404`                  |
 | `request-refused` | `error` | a `403` arrives while the provider is not already in `ERROR` for a `403`                  |
 | `stale`           | `warn`  | the status becomes `STALE`                                                               |
-| `file-rejected`   | `warn`  | a `200` file is rejected, unless the same file (same `ETag`) was rejected since the last successful poll |
+| `file-rejected`   | `warn`  | a `200` file is rejected, unless it is the rejected file served again (see Polling)      |
 | `recovered`       | `info`  | the status returns to `READY` from `STALE` or `ERROR`                                    |
 
 A `404` or `403` that arrives while the provider is already in `ERROR` for another reason is logged even though the
