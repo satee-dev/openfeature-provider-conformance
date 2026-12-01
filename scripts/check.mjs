@@ -43,7 +43,7 @@ const CLIENT_PREFIX = "satee_client_";
 const SERVER_KEY = /^satee_server_[1-9A-HJ-NP-Za-km-z]{24}$/;
 
 const pathFor = (body) =>
-  `/v1/${createHash("sha256").update(`satee-flags-v1:${body}`).digest("hex").slice(0, 32)}/flags.json`;
+  `/v2/${createHash("sha256").update(`satee-flags-v1:${body}`).digest("hex").slice(0, 32)}/flags.json`;
 
 function classifyKey({ option, env }) {
   const key = option ?? env;
@@ -81,7 +81,7 @@ function checkPathIdVectors() {
   for (const vector of data.vectors) {
     const expected = pathFor(vector.body);
     if (vector.path !== expected) fail(`vectors/path-ids.json ${vector.body}`, `path should be ${expected}`);
-    if (vector.path !== `/v1/${vector.pathId}/flags.json`) {
+    if (vector.path !== `/v2/${vector.pathId}/flags.json`) {
       fail(`vectors/path-ids.json ${vector.body}`, "path does not hold pathId");
     }
   }

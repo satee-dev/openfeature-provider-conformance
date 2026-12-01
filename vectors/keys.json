@@ -5,7 +5,7 @@
       "option": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
       "expect": {
         "outcome": "accepted",
-        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
       }
     },
     {
@@ -13,7 +13,7 @@
       "env": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
       "expect": {
         "outcome": "accepted",
-        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
       }
     },
     {
@@ -22,7 +22,7 @@
       "env": "satee_server_9xKmP2qRsT4uVwXyZaBcDeFg",
       "expect": {
         "outcome": "accepted",
-        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
       }
     },
     {
@@ -31,7 +31,7 @@
       "env": "satee_client_9xKmP2qRsT4uVwXyZaBcDeFg",
       "expect": {
         "outcome": "accepted",
-        "path": "/v1/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
       }
     },
     {
@@ -39,7 +39,7 @@
       "option": "satee_server_9xKmP2qRsT4uVwXyZaBcDeFg",
       "expect": {
         "outcome": "accepted",
-        "path": "/v1/26b7b68e6da43efea690e65d757a7865/flags.json"
+        "path": "/v2/26b7b68e6da43efea690e65d757a7865/flags.json"
       }
     },
     {

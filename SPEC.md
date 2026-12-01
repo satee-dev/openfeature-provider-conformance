@@ -63,8 +63,14 @@ unspecified. Source: owner decision, 2026-11-30.
 
 ## The flag file request
 
-- The provider reads `<host>/v1/<path_id>/flags.json`. `path_id` is the first 32 lowercase hex characters of
-  `SHA-256("satee-flags-v1:" + body)`, where `body` is the key's body. Source: contract.
+- The provider reads `<host>/v2/<path_id>/flags.json`. `path_id` is the first 32 lowercase hex characters of
+  `SHA-256("satee-flags-v1:" + body)`, where `body` is the key's body. The `v1` inside the hashed string belongs to
+  the path ID and stays as it is; only the first path segment names the file format. Source: contract (the path ID);
+  owner decision, 2026-12-02 (the `/v2/` file).
+- The edge publishes the same flags under `/v1/` too, for providers released before the `/v2/` file. A `/v1/` file has
+  no `targeting`, and a flag rolled out to a share of users appears there as off for everyone. A provider following
+  this page never reads `/v1/`. Source: owner decision, 2026-12-02. Before that decision providers read
+  `<host>/v1/<path_id>/flags.json`, under the rule that no flag has `targeting` (see Checking a file).
 - The request is a `GET` without a query string; the edge refuses any query string with `403`. Source: contract.
 - It sends `User-Agent: satee-openfeature-<language>/<version>`, where `<language>` is a lowercase name such as `node`
   or `ruby` and `<version>` is the provider package's version. Source: owner.
