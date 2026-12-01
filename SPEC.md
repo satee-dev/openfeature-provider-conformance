@@ -14,9 +14,10 @@ Every constant and rule below ends with its source, or sits under a heading or t
 
 - **owner**: a promise Satee makes to its users.
 - **contract**: the flag delivery contract between the Satee app, the edge at `flags.satee.dev` and providers.
-- **owner decision, YYYY-MM-DD**: the promises and the contract are silent; the suite proposed a rule, taken from the
-  Node provider's README or chosen for the suite, and the owner decided it on that date. A decision that reverses an
-  earlier one names it, and the earlier rule stays described next to the new one.
+- **owner decision, YYYY-MM-DD**: the promises and the contract are silent, or the owner changes a rule they set; the
+  suite proposed a rule, taken from the Node provider's README or chosen for the suite, or the owner set it, on that
+  date. A decision that reverses an earlier rule, whatever its source, names it, and the earlier rule stays described
+  next to the new one.
 
 Some cases are left **unspecified**: the suite never tests them, and a provider may handle them as it likes, as long
 as every other rule on this page still holds.
@@ -70,7 +71,8 @@ unspecified. Source: owner decision, 2026-11-30.
 - The edge publishes the same flags under `/v1/` too, for providers released before the `/v2/` file. A `/v1/` file has
   no `targeting`, and a flag rolled out to a share of users appears there as off for everyone. A provider following
   this page never reads `/v1/`. Source: owner decision, 2026-12-02. Before that decision providers read
-  `<host>/v1/<path_id>/flags.json`, under the rule that no flag has `targeting` (see Checking a file).
+  `<host>/v1/<path_id>/flags.json`, under the rule that no flag has `targeting` (see Checking a file). Source of that
+  rule: contract.
 - The request is a `GET` without a query string; the edge refuses any query string with `403`. Source: contract.
 - It sends `User-Agent: satee-openfeature-<language>/<version>`, where `<language>` is a lowercase name such as `node`
   or `ruby` and `<version>` is the provider package's version. Source: owner.
@@ -217,11 +219,15 @@ statuses and error codes is an owner decision, 2026-11-30, except where marked.
 - The provider never enters `FATAL`; it keeps polling, so a key that starts working again needs no restart.
   Source: owner (never takes the host down, keeps trying).
 - **Flags changed**: when an accepted file replaces held flags, the provider emits `PROVIDER_CONFIGURATION_CHANGED`
-  with `flagsChanged` listing, in any order, every key that was added or removed, whose `state` changed, or that is
-  `ENABLED` in both files and whose `defaultVariant` changed, whose share changed, or that went from plain to rolled
-  out or back. When no key changed, it emits nothing. A flag `DISABLED` in both files whose share changed, or that went
-  between plain and rolled out, is unspecified. Source: owner (the host can find out which keys changed); owner
-  decision, 2026-12-02 (shares, and going between plain and rolled out); the rest is an owner decision, 2026-11-30.
+  with `flagsChanged` listing, in any order, every key:
+  - that was added or removed;
+  - whose `state` changed;
+  - that is `ENABLED` in both files and whose `defaultVariant` changed, whose share changed, or that went from plain to
+    rolled out or back.
+
+  When no key changed, it emits nothing. A flag `DISABLED` in both files whose share changed, or that went between
+  plain and rolled out, is unspecified. Source: owner (the host can find out which keys changed); owner decision,
+  2026-12-02 (shares, and going between plain and rolled out); the rest is an owner decision, 2026-11-30.
 - The first file a provider loads emits `PROVIDER_READY` and no `PROVIDER_CONFIGURATION_CHANGED`, also when it
   arrives after startup ended without a file. A later poll that both recovers and replaces held flags emits both
   events, in either order. Source: owner decision, 2026-11-30.
