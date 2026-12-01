@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/keys.schema.json",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/keys.schema.json",
   "title": "Key vectors",
   "description": "Each vector creates a provider with the key passed as an option, the key in SATEE_SDK_KEY, both, or neither. An absent option means the host passes no key; an absent env means SATEE_SDK_KEY is unset.",
   "type": "object",

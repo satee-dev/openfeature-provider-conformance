@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/scenarios.schema.json",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/scenarios.schema.json",
   "title": "HTTP scenario",
   "description": "One provider, one fake flag server and one virtual clock, driven step by step. Time moves only on advance. After every step the harness lets all work that is due at the current virtual time finish before the next step runs.",
   "type": "object",

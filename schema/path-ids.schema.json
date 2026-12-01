@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/path-ids.schema.json",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/path-ids.schema.json",
   "title": "Path ID vectors",
   "description": "A key body and the path ID and flag file path it gives.",
   "type": "object",

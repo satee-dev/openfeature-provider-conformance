@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/satee-dev/openfeature-provider-conformance/schema/flag-files.schema.json",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/flag-files.schema.json",
   "title": "Flag file fixtures",
   "description": "Each fixture is served as a new file after the provider holds base. An accepted fixture replaces the held flags; a rejected one leaves base's flags in place.",
   "type": "object",
