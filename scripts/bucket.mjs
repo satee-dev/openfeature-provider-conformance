@@ -38,9 +38,8 @@ export function murmurHash3x86_32(bytes, seed = 0) {
   return h >>> 0;
 }
 
-export function bucket(flagKey, targetingKey) {
-  const h = murmurHash3x86_32(bucketingInput(flagKey, targetingKey));
-  return Number((BigInt(h) * 100n) >> 32n);
-}
+export const bucketOfHash = (hash) => Number((BigInt(hash) * 100n) >> 32n);
+
+export const bucket = (flagKey, targetingKey) => bucketOfHash(murmurHash3x86_32(bucketingInput(flagKey, targetingKey)));
 
 export const rolloutVariant = (flagKey, targetingKey, share) => (bucket(flagKey, targetingKey) < share ? "on" : "off");
