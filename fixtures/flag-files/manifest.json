@@ -286,6 +286,70 @@
       ]
     },
     {
+      "file": "valid/rollout-planned.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "value": false,
+          "variant": "off",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/rollout-50-republished.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "rollout": 50
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
+      "file": "valid/rollout-ended.json",
+      "expect": "accepted",
+      "flags": {
+        "beta-banner": {
+          "value": true,
+          "variant": "on",
+          "reason": "STATIC"
+        },
+        "paused-rollout": {
+          "reason": "DISABLED"
+        },
+        "rollout-4": {
+          "value": false,
+          "variant": "off",
+          "reason": "STATIC"
+        }
+      },
+      "absent": [
+        "base-only"
+      ]
+    },
+    {
       "file": "broken/truncated.json",
       "expect": "rejected",
       "rule": "not-json",

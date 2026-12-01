@@ -218,8 +218,10 @@ statuses and error codes is an owner decision, 2026-11-30, except where marked.
   Source: owner (never takes the host down, keeps trying).
 - **Flags changed**: when an accepted file replaces held flags, the provider emits `PROVIDER_CONFIGURATION_CHANGED`
   with `flagsChanged` listing, in any order, every key that was added or removed, whose `state` changed, or that is
-  `ENABLED` in both files and whose `defaultVariant` changed. When no key changed, it emits nothing. Source: owner (the
-  host can find out which keys changed); the rest is an owner decision, 2026-11-30.
+  `ENABLED` in both files and whose `defaultVariant` changed, whose share changed, or that went from plain to rolled
+  out or back. When no key changed, it emits nothing. A flag `DISABLED` in both files whose share changed, or that went
+  between plain and rolled out, is unspecified. Source: owner (the host can find out which keys changed); owner
+  decision, 2026-12-02 (shares, and going between plain and rolled out); the rest is an owner decision, 2026-11-30.
 - The first file a provider loads emits `PROVIDER_READY` and no `PROVIDER_CONFIGURATION_CHANGED`, also when it
   arrives after startup ended without a file. A later poll that both recovers and replaces held flags emits both
   events, in either order. Source: owner decision, 2026-11-30.
