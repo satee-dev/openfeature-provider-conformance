@@ -100,11 +100,11 @@ A `200` response is accepted only if all of these hold. Source: contract, unless
   (the two variants); owner decision, 2026-11-30 (that other values or extra variants reject the file).
 - A flag either has no `targeting` key, or it is rolled out: its `targeting` is equal, key order ignored, to
   `{"fractional": [["on", N], ["off", W]]}`, where N and W are integers from 0 to 100 that sum to 100, and its
-  `defaultVariant` is `"off"`. N is the flag's share. Any other `targeting` rejects the file, among them: `{}`, `null`,
-  another operator or an extra key next to `fractional`, a first element saying what to bucket on, `off` before `on`,
-  more or fewer than two buckets, other variant names, weights that are missing, negative, not integers or do not sum
-  to 100, and `defaultVariant: "on"` with `targeting`, whatever the flag's `state`. A weight written as a whole number with a fraction or exponent,
-  such as `10.0` or `1e1`, is unspecified. Source: owner decision, 2026-12-02. Writing every share in exactly one way
+  `defaultVariant` is `"off"`. N is the flag's share. Any other `targeting` rejects the file, whatever the flag's
+  `state`, among them: `{}`, `null`, another operator or an extra key next to `fractional`, a first element saying
+  what to bucket on, `off` before `on`, more or fewer than two buckets, other variant names, weights that are missing,
+  negative, not integers or do not sum to 100, and `defaultVariant: "on"` with `targeting`. A weight written as a
+  whole number with a fraction or exponent, such as `10.0` or `1e1`, is unspecified. Source: owner decision, 2026-12-02. Writing every share in exactly one way
   keeps the rule exact for every provider, and keeps a provider from running other JSON Logic taken from a file.
   The app writes a rolled-out flag only for shares from 1 to 99; at 0 and 100 it writes a plain flag with
   `defaultVariant` `"off"` or `"on"`, but a provider accepts the rolled-out form at 0 and 100 too. Source: owner
