@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/rollout.schema.json",
+  "title": "Rollout vectors",
+  "description": "Targeting keys for the rolled-out flag and the variant each gets at each share the fixtures use, and contexts without a usable targeting key. The harness runs them against every accepted fixture the manifest lists with a rollout entry for flag.",
+  "type": "object",
+  "required": ["flag", "vectors", "keyless"],
+  "additionalProperties": false,
+  "properties": {
+    "flag": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The rolled-out flag's key, which is part of every bucketing input." },
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "targetingKey", "input", "hash", "bucket", "expect"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "targetingKey": { "type": "string", "minLength": 1 },
+          "input": { "type": "string", "pattern": "^([0-9a-f]{2})+$", "description": "The bucketing input, CBOR [flag, targetingKey], in hex. For debugging a provider's own bucketing; the harness compares only evaluations." },
+          "hash": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "MurmurHash3 x86 32-bit of input with seed 0, unsigned. For debugging, like input." },
+          "bucket": { "type": "integer", "minimum": 0, "maximum": 99, "description": "(hash × 100) >> 32. For debugging, like input." },
+          "expect": {
+            "type": "object",
+            "description": "The variant at each share, by the share written in decimal. A boolean evaluation gives value true for on and false for off, with reason TARGETING_MATCH and no error code.",
+            "minProperties": 1,
+            "propertyNames": { "pattern": "^(0|[1-9][0-9]?|100)$" },
+            "additionalProperties": { "enum": ["on", "off"] }
+          }
+        }
+      }
+    },
+    "keyless": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Evaluation contexts whose targeting key is missing, empty or not a string. At every share a boolean evaluation gives value false, variant off and reason DEFAULT, with no error code, whatever the caller's default.",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "targetingKey": { "description": "Left out, the context has no targeting key." },
+          "requires": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "const": "non-string-targeting-key" },
+            "description": "Capabilities from capabilities.json this needs."
+          }
+        }
+      }
+    }
+  }
+}

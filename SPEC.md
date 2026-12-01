@@ -274,19 +274,77 @@ not a timeout or a `503`, and adds load when the service is struggling.
 Evaluation reads the flags held in memory and never makes a request or waits on one, including while a request is in
 flight. Source: owner.
 
-The first row that matches applies.
+The first row that matches applies. A plain flag is one without `targeting`; a rolled-out flag has the `targeting`
+described under Checking a file, with its share N. The targeting key is the one in the evaluation context the SDK hands
+the provider.
 
-| Case                                                     | Value             | Variant         | Reason     | Error code           |
-| -------------------------------------------------------- | ----------------- | --------------- | ---------- | -------------------- |
-| no flags held (before startup ends, or none loaded yet)  | caller's default  | none            | `ERROR`    | `PROVIDER_NOT_READY` |
-| flag absent from the held file                           | caller's default  | none            | `ERROR`    | `FLAG_NOT_FOUND`     |
-| flag with `state: "DISABLED"`, any type                  | caller's default  | none            | `DISABLED` | none                 |
-| flag asked for as string, number or object               | caller's default  | none            | `ERROR`    | `TYPE_MISMATCH`      |
-| flag asked for as boolean                                | the variant value | `on` or `off`   | `STATIC`   | none                 |
+| Case                                                                               | Value             | Variant           | Reason            | Error code           |
+| ---------------------------------------------------------------------------------- | ----------------- | ----------------- | ----------------- | -------------------- |
+| no flags held (before startup ends, or none loaded yet)                            | caller's default  | none              | `ERROR`           | `PROVIDER_NOT_READY` |
+| flag absent from the held file                                                     | caller's default  | none              | `ERROR`           | `FLAG_NOT_FOUND`     |
+| flag with `state: "DISABLED"`, any type                                            | caller's default  | none              | `DISABLED`        | none                 |
+| flag asked for as string, number or object                                         | caller's default  | none              | `ERROR`           | `TYPE_MISMATCH`      |
+| rolled-out flag asked for as boolean, targeting key a non-empty string             | the variant value | by bucket (below) | `TARGETING_MATCH` | none                 |
+| rolled-out flag asked for as boolean, targeting key missing, empty or not a string | `false`           | `off`             | `DEFAULT`         | none                 |
+| plain flag asked for as boolean                                                    | the variant value | `on` or `off`     | `STATIC`          | none                 |
 
 Sources: owner (missing flags and type mismatches return the standard errors with the caller's default); owner decision,
 2026-11-30 (the `PROVIDER_NOT_READY` and `DISABLED` rows, and `STATIC`, the reason flagd gives a flag without
-targeting).
+targeting); owner decision, 2026-12-02 (the two rolled-out rows).
+
+`TARGETING_MATCH` is what flagd gives any targeting result. A caller without a usable targeting key gets the flag's
+own `off` value, not its default and not an error: an error code would make both the Node and the Ruby SDK replace the
+value with the caller's default, so a caller passing `true` would switch a 10% rollout on for every keyless request,
+and would run error hooks on each one. Since a rolled-out flag's weights always sum to 100, `DEFAULT` on a rolled-out
+flag always means the targeting key was missing, empty or not a string. A number, such as a numeric user ID, is not a
+string and counts as missing. Source: owner decision, 2026-12-02.
+
+At 0 and 100 the app writes plain flags (see Checking a file), so keyless callers get `off` at every share from 1 to
+99 and `on` at 100: going from 99% to 100% switches them on, going from 0% to 1% leaves them off. Source: owner
+decision, 2026-12-02.
+
+### Rollout bucketing
+
+Source: owner decision, 2026-12-02, for this whole section.
+
+Given the flag key F, the flag's key in the file's `flags` object, and the targeting key K, both Unicode strings, a
+rolled-out flag with share N gives:
+
+1. **Input.** The bytes `0x82 ‖ text(F) ‖ text(K)`: the CBOR encoding of the array `[F, K]`. `0x82` is a CBOR array of
+   two items. `text(s)` is a CBOR text string: the UTF-8 bytes of `s`, exactly as given, after a header for their
+   length `n`:
+   - `n < 24`: the single byte `0x60 + n`;
+   - `n < 2^8`: `0x78`, then `n` as 1 byte;
+   - `n < 2^16`: `0x79`, then `n` as 2 big-endian bytes;
+   - `n < 2^32`: `0x7a`, then `n` as 4 big-endian bytes.
+
+   This is RFC 8949 core deterministic encoding for these two values, so no CBOR library is needed. Strings are not
+   trimmed, case-folded or Unicode-normalized: `é` written as U+00E9 and as `e` + U+0301 are different keys. A string
+   that is not valid Unicode, such as one holding a lone surrogate, is unspecified.
+2. **Hash.** `h` = MurmurHash3 x86 32-bit of the input with seed 0, read as an unsigned 32-bit integer.
+3. **Bucket.** `(h × 100) >> 32`, computed in 64-bit or arbitrary-precision integers, giving 0 to 99. There is no
+   floating point and no rounding: the shift is exact floor division by 2^32.
+4. **Variant.** `on` if the bucket is below N, otherwise `off`.
+
+For example, F = `rollout-4` and K = `user-00040` give the input `82 69 726f6c6c6f75742d34 6a 757365722d3030303430`,
+`h` = 31249428 and bucket 0, so that key is `on` at every share from 1 up. `vectors/rollout.json` has more keys with
+their input, hash and bucket, including the edges at 10 and 50, a key on each side of the 23/24-byte header change,
+and keys that are not ASCII.
+
+What follows from it:
+
+- A key always lands in the same bucket for a given flag, in every provider and process.
+- Raising N only adds keys: a key `on` at N is `on` at every higher share. Lowering N only removes them.
+- The flag key is part of the input, so two flags at the same share are `on` for different, independent sets of keys.
+- About N% of keys are `on`, not exactly N%. For the fixtures' flag `rollout-4` and the keys `user-00000` to
+  `user-09999`, 1,002 are `on` at 10% and 4,994 at 50%, and the count is within 0.36 points of N at every share from
+  0 to 100. That holds for this pair, not for every flag: for arbitrary flag keys on the same 10,000 keys, about one in
+  four strays more than a point from N at some share.
+
+This is the bucketing of flagd's `fractional` shorthand since flagd 0.19.0, and of flagd-core JS 5.0.0. Older flagd and
+flagd-core releases hashed other inputs and give different buckets, and flagd-core has changed its bucketing in two
+major versions, so this page, not flagd, defines the buckets. A provider that evaluates with a flagd library passes the
+rollout vectors with the version it pins and checks them again when it upgrades.
 
 Held flags are served the same way while the provider is `STALE` or `ERROR`. Source: owner.
 
