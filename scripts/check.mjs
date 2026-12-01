@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
-import { bucket, bucketingInput, murmurHash3x86_32 } from "./bucket.mjs";
+import { bucket, bucketingInput, bucketOfHash, murmurHash3x86_32 } from "./bucket.mjs";
 
 const root = join(import.meta.dirname, "..");
 const errors = [];
@@ -203,7 +203,13 @@ function checkFlagFiles() {
   const dir = "fixtures/flag-files";
   const manifestPath = `${dir}/manifest.json`;
   const manifest = validate(manifestPath, "schema/flag-files.schema.json");
-  if (!manifest) return;
+  if (!manifest) return null;
+  checkFixtures(dir, manifest);
+  return manifest;
+}
+
+function checkFixtures(dir, manifest) {
+  const manifestPath = `${dir}/manifest.json`;
   const read = (file) => readFileSync(join(root, dir, file), "utf8");
   const onDisk = ["valid", "broken"].flatMap((sub) => readdirSync(join(root, dir, sub)).map((f) => `${sub}/${f}`));
   const listed = [manifest.base, ...manifest.fixtures.map((f) => f.file)];
@@ -253,8 +259,7 @@ function checkFlagFiles() {
 const ON_COUNTS_10000 = { 10: 1002, 50: 4994 };
 const WORST_DEVIATION_10000 = 0.5;
 
-function rolloutSharesInManifest() {
-  const manifest = readJson("fixtures/flag-files/manifest.json");
+function rolloutSharesInManifest(manifest) {
   const shares = new Map();
   for (const fixture of manifest.fixtures) {
     for (const [flag, evaluation] of Object.entries(fixture.flags ?? {})) {
@@ -264,16 +269,13 @@ function rolloutSharesInManifest() {
   return shares;
 }
 
-function failUnlessRaisingKeepsUsers(where, expect) {
-  const shares = Object.keys(expect).map(Number).sort((a, b) => a - b);
-  for (let i = 1; i < shares.length; i++) {
-    if (expect[shares[i - 1]] === "on" && expect[shares[i]] !== "on") {
-      fail(where, `on at ${shares[i - 1]} but not at ${shares[i]}, so raising the share drops it`);
-    }
-  }
-}
+const KEYLESS_KINDS = {
+  "no targeting key": (context) => !("targetingKey" in context),
+  "an empty targeting key": (context) => context.targetingKey === "",
+  "a targeting key that is not a string": (context) => "targetingKey" in context && typeof context.targetingKey !== "string",
+};
 
-function checkRolloutVectors() {
+function checkRolloutVectors(manifest) {
   const path = "vectors/rollout.json";
   const data = validate(path, "schema/rollout.schema.json");
   if (!data) return;
@@ -282,18 +284,18 @@ function checkRolloutVectors() {
   const shares = Object.keys(data.vectors[0].expect).sort().join();
   for (const vector of data.vectors) {
     const where = `${path} ${vector.id}`;
-    const input = Buffer.from(bucketingInput(data.flag, vector.targetingKey)).toString("hex");
+    const bytes = bucketingInput(data.flag, vector.targetingKey);
+    const input = Buffer.from(bytes).toString("hex");
     if (vector.input !== input) fail(where, `input should be ${input}`);
-    const hash = murmurHash3x86_32(bucketingInput(data.flag, vector.targetingKey));
+    const hash = murmurHash3x86_32(bytes);
     if (vector.hash !== hash) fail(where, `hash should be ${hash}`);
-    const expectedBucket = bucket(data.flag, vector.targetingKey);
+    const expectedBucket = bucketOfHash(hash);
     if (vector.bucket !== expectedBucket) fail(where, `bucket should be ${expectedBucket}`);
     if (Object.keys(vector.expect).sort().join() !== shares) fail(where, `expect should list the shares ${shares}`);
     for (const [share, variant] of Object.entries(vector.expect)) {
       const expected = expectedBucket < Number(share) ? "on" : "off";
       if (variant !== expected) fail(where, `should be ${expected} at ${share}`);
     }
-    failUnlessRaisingKeepsUsers(where, vector.expect);
   }
   for (const context of data.keyless) {
     const needsCapability = "targetingKey" in context && typeof context.targetingKey !== "string";
@@ -304,8 +306,12 @@ function checkRolloutVectors() {
       fail(`${path} ${context.id}`, "a non-empty string is a usable targeting key");
     }
   }
+  for (const [kind, matches] of Object.entries(KEYLESS_KINDS)) {
+    if (!data.keyless.some(matches)) fail(path, `keyless has no context with ${kind}`);
+  }
 
-  const manifestShares = rolloutSharesInManifest();
+  if (!manifest) return;
+  const manifestShares = rolloutSharesInManifest(manifest);
   for (const [where, { flag, share }] of manifestShares) {
     if (flag !== data.flag) fail(`fixtures/flag-files/manifest.json ${where}`, `only ${data.flag} has rollout vectors`);
     else if (!(String(share) in data.vectors[0].expect)) fail(path, `no expect lists share ${share}, which ${where} uses`);
@@ -337,7 +343,6 @@ function checkRolloutVectors10000(flag, covered) {
       if (vector.expect[share] !== expected) fail(where, `should be ${expected} at ${share}`);
       if (vector.expect[share] === "on") onCounts.set(share, onCounts.get(share) + 1);
     }
-    failUnlessRaisingKeepsUsers(where, vector.expect);
   });
   for (const share of data.shares) {
     if (!covered.has(share)) fail(path, `share ${share} has no fixture in the manifest`);
@@ -360,12 +365,36 @@ function mentionsStale(step) {
   return false;
 }
 
-function checkStep(where, step, path, fixtures, etags) {
+function expectedRolloutEvaluation(flag, share, targetingKey) {
+  if (typeof targetingKey !== "string" || targetingKey === "") return { value: false, reason: "DEFAULT", variant: "off" };
+  const variant = bucket(flag, targetingKey) < share ? "on" : "off";
+  return { value: variant === "on", reason: "TARGETING_MATCH", variant };
+}
+
+// The served file is the one held by the time a rollout evaluation runs, since every such step follows the poll
+// that loads it; a step that does not is reported rather than checked against the wrong file.
+function checkRolloutEvaluation(where, step, servedEntry) {
+  if (!["TARGETING_MATCH", "DEFAULT"].includes(step.expect.reason)) return;
+  const share = servedEntry?.flags?.[step.flag]?.rollout;
+  if (share === undefined || step.type !== "boolean") {
+    return fail(where, `${step.expect.reason} needs a boolean evaluation of a flag the served file rolls out`);
+  }
+  const expected = expectedRolloutEvaluation(step.flag, share, step.targetingKey);
+  const actual = { value: step.expect.value, reason: step.expect.reason, variant: step.expect.variant };
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(where, `expect should be ${JSON.stringify(expected)}`);
+}
+
+function checkStep(where, step, scenario) {
+  const { path, fixtures, entries, etags, requires } = scenario;
   const needed = ASSERTION_CAPABILITY[step.step];
   if (needed && !step.requires.includes(needed)) fail(where, `${step.step} must require ${needed}`);
   if (step.step === "evaluate" && "targetingKey" in step && typeof step.targetingKey !== "string") {
-    if (!step.requires?.includes("non-string-targeting-key")) fail(where, "must require non-string-targeting-key");
+    if (![...requires, ...(step.requires ?? [])].includes("non-string-targeting-key")) {
+      fail(where, "must require non-string-targeting-key");
+    }
   }
+  if (step.step === "evaluate") checkRolloutEvaluation(where, step, entries.get(scenario.served));
+  if (step.step === "serve") scenario.served = step.file?.fixture;
   if (step.step === "serve" && step.file) {
     const { fixture, etag } = step.file;
     if (!fixtures.includes(fixture)) fail(where, `fixture ${fixture} is not in the flag file manifest`);
@@ -394,6 +423,7 @@ function checkScenarios() {
   }
   const manifest = readJson("fixtures/flag-files/manifest.json");
   const fixtures = [manifest.base, ...manifest.fixtures.map((f) => f.file)];
+  const entries = new Map(manifest.fixtures.map((f) => [f.file, f]));
   const files = readdirSync(join(root, "scenarios")).filter((f) => f.endsWith(".json"));
   if (files.length === 0) fail("scenarios", "no scenarios");
   for (const file of files) {
@@ -408,17 +438,14 @@ function checkScenarios() {
     if (scenario.steps.some(mentionsStale) && !scenario.requires?.includes("stale")) {
       fail(`scenarios/${file}`, "goes through STALE, so the scenario must require stale");
     }
-    const etags = new Map();
-    scenario.steps.forEach((step, index) =>
-      checkStep(`scenarios/${file} step ${index + 1}`, step, key.path, fixtures, etags),
-    );
+    const state = { path: key.path, fixtures, entries, etags: new Map(), requires: scenario.requires ?? [], served: undefined };
+    scenario.steps.forEach((step, index) => checkStep(`scenarios/${file} step ${index + 1}`, step, state));
   }
 }
 
 checkKeyVectors();
 checkPathIdVectors();
-checkFlagFiles();
-checkRolloutVectors();
+checkRolloutVectors(checkFlagFiles());
 checkScenarios();
 
 if (errors.length > 0) {
