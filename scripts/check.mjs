@@ -275,28 +275,63 @@ const KEYLESS_KINDS = {
   "a targeting key that is not a string": (context) => "targetingKey" in context && typeof context.targetingKey !== "string",
 };
 
+function checkFlagVectors(where, flag, vectors) {
+  const shares = Object.keys(vectors[0].expect).sort().join();
+  for (const vector of vectors) {
+    const at = `${where} ${vector.id}`;
+    const bytes = bucketingInput(flag, vector.targetingKey);
+    const input = Buffer.from(bytes).toString("hex");
+    if (vector.input !== input) fail(at, `input should be ${input}`);
+    const hash = murmurHash3x86_32(bytes);
+    if (vector.hash !== hash) fail(at, `hash should be ${hash}`);
+    const expectedBucket = bucketOfHash(hash);
+    if (vector.bucket !== expectedBucket) fail(at, `bucket should be ${expectedBucket}`);
+    if (Object.keys(vector.expect).sort().join() !== shares) fail(at, `expect should list the shares ${shares}`);
+    for (const [share, variant] of Object.entries(vector.expect)) {
+      const expected = expectedBucket < Number(share) ? "on" : "off";
+      if (variant !== expected) fail(at, `should be ${expected} at ${share}`);
+    }
+  }
+  return shares.split(",").map(Number);
+}
+
+const onSet = (vectors, share) => new Set(vectors.filter((v) => v.expect[share] === "on").map((v) => v.id));
+const isSubset = (a, b) => [...a].every((id) => b.has(id));
+
+// A provider that leaves the flag key out of the bucketing gives every flag at one share the same on-set. Neither
+// set holding the other means each flag is on for some key the other is off for, which such a provider cannot match.
+function failUnlessFlagsBucketApart(path, flags) {
+  for (let i = 0; i < flags.length; i++) {
+    for (let j = i + 1; j < flags.length; j++) {
+      const [a, b] = [flags[i], flags[j]];
+      for (const share of Object.keys(a.vectors[0].expect)) {
+        if (!(share in b.vectors[0].expect)) continue;
+        const [onA, onB] = [onSet(a.vectors, share), onSet(b.vectors, share)];
+        if (isSubset(onA, onB) || isSubset(onB, onA)) {
+          fail(path, `at ${share} the keys on for ${a.flag} and for ${b.flag} are the same or one holds the other`);
+        }
+      }
+    }
+  }
+}
+
 function checkRolloutVectors(manifest) {
   const path = "vectors/rollout.json";
   const data = validate(path, "schema/rollout.schema.json");
   if (!data) return;
-  failOnRepeats(path, [...data.vectors, ...data.keyless].map((v) => v.id));
-  failOnRepeats(path, data.vectors.map((v) => v.targetingKey));
-  const shares = Object.keys(data.vectors[0].expect).sort().join();
-  for (const vector of data.vectors) {
-    const where = `${path} ${vector.id}`;
-    const bytes = bucketingInput(data.flag, vector.targetingKey);
-    const input = Buffer.from(bytes).toString("hex");
-    if (vector.input !== input) fail(where, `input should be ${input}`);
-    const hash = murmurHash3x86_32(bytes);
-    if (vector.hash !== hash) fail(where, `hash should be ${hash}`);
-    const expectedBucket = bucketOfHash(hash);
-    if (vector.bucket !== expectedBucket) fail(where, `bucket should be ${expectedBucket}`);
-    if (Object.keys(vector.expect).sort().join() !== shares) fail(where, `expect should list the shares ${shares}`);
-    for (const [share, variant] of Object.entries(vector.expect)) {
-      const expected = expectedBucket < Number(share) ? "on" : "off";
-      if (variant !== expected) fail(where, `should be ${expected} at ${share}`);
+  failOnRepeats(path, data.flags.map((f) => f.flag));
+  const keys = data.flags[0].vectors.map((v) => `${v.id} ${v.targetingKey}`).join();
+  const sharesByFlag = new Map();
+  for (const { flag, vectors } of data.flags) {
+    const where = `${path} ${flag}`;
+    failOnRepeats(where, [...vectors, ...data.keyless].map((v) => v.id));
+    failOnRepeats(where, vectors.map((v) => v.targetingKey));
+    if (vectors.map((v) => `${v.id} ${v.targetingKey}`).join() !== keys) {
+      fail(where, `should list the same ids and targeting keys as ${data.flags[0].flag}, in the same order`);
     }
+    sharesByFlag.set(flag, checkFlagVectors(where, flag, vectors));
   }
+  failUnlessFlagsBucketApart(path, data.flags);
   for (const context of data.keyless) {
     const needsCapability = "targetingKey" in context && typeof context.targetingKey !== "string";
     if (needsCapability !== Boolean(context.requires)) {
@@ -311,24 +346,27 @@ function checkRolloutVectors(manifest) {
   }
 
   if (!manifest) return;
-  const manifestShares = rolloutSharesInManifest(manifest);
-  for (const [where, { flag, share }] of manifestShares) {
-    if (flag !== data.flag) fail(`fixtures/flag-files/manifest.json ${where}`, `only ${data.flag} has rollout vectors`);
-    else if (!(String(share) in data.vectors[0].expect)) fail(path, `no expect lists share ${share}, which ${where} uses`);
+  const covered = new Map([...sharesByFlag.keys()].map((flag) => [flag, new Set()]));
+  for (const [where, { flag, share }] of rolloutSharesInManifest(manifest)) {
+    if (!sharesByFlag.has(flag)) fail(`fixtures/flag-files/manifest.json ${where}`, `${flag} has no rollout vectors`);
+    else if (!sharesByFlag.get(flag).includes(share)) fail(path, `${flag} lists no share ${share}, which ${where} uses`);
+    else covered.get(flag).add(share);
   }
-  const covered = new Set([...manifestShares.values()].map(({ share }) => share));
-  for (const share of shares.split(",")) {
-    if (!covered.has(Number(share))) fail(path, `share ${share} has no fixture in the manifest`);
+  for (const [flag, shares] of sharesByFlag) {
+    for (const share of shares) {
+      if (!covered.get(flag).has(share)) fail(path, `${flag} at ${share} has no fixture in the manifest`);
+    }
   }
 
-  checkRolloutVectors10000(data.flag, covered);
+  checkRolloutVectors10000(covered);
 }
 
-function checkRolloutVectors10000(flag, covered) {
+function checkRolloutVectors10000(coveredByFlag) {
   const path = "vectors/rollout-10000.json";
   const data = validate(path, "schema/rollout-10000.schema.json");
   if (!data) return;
-  if (data.flag !== flag) fail(path, `flag should be ${flag}, the flag the fixtures roll out`);
+  const covered = coveredByFlag.get(data.flag) ?? new Set();
+  if (!coveredByFlag.has(data.flag)) fail(path, `${data.flag} is not a flag in vectors/rollout.json`);
   const keys = Array.from({ length: 10_000 }, (_, i) => `user-${String(i).padStart(5, "0")}`);
   const buckets = keys.map((key) => bucket(data.flag, key));
   const onCounts = new Map(data.shares.map((share) => [share, 0]));

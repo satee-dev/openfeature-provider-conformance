@@ -14,7 +14,7 @@ too. The harness reads these files:
 |------------------------------|-----------------------------------------------------------------------------------|
 | `vectors/keys.json`          | keys and whether creating a provider with them succeeds                           |
 | `vectors/path-ids.json`      | key bodies and the path ID and request path each one gives                        |
-| `vectors/rollout.json`       | targeting keys and their variant at each share, and contexts without a usable key |
+| `vectors/rollout.json`       | targeting keys and their variant per flag and share, and contexts without a key   |
 | `vectors/rollout-10000.json` | 10,000 targeting keys and their variant at 10% and 50%                            |
 | `fixtures/flag-files/`       | `manifest.json`, and the valid and broken flag files it and the scenarios name    |
 | `scenarios/*.json`           | HTTP scenarios on a virtual clock                                                 |
@@ -52,7 +52,7 @@ capability.
 - A skipped check is never counted as passed. Report it as skipped or pending in the test runner, by name: a scenario
   by its `id`, a step by the scenario `id`, its position counted from 1 and its kind (for example
   `startup-403 #5 expectStatus`), a fixture by its `file`, a vector by its `id`, and a rollout evaluation by its
-  fixture's `file` and its vector's or keyless context's `id`, or its `targetingKey` for `vectors/rollout-10000.json`.
+  fixture's `file`, its flag, and its vector's or keyless context's `id`, or its `targetingKey` for `vectors/rollout-10000.json`.
   The simplest way is one test per step; if a whole scenario is one test, report it as pending whenever any of its
   steps was skipped, while its other steps still run and can fail it.
 - A check the provider fails for a known reason is marked as a known failure in the test runner, with a link to an
@@ -92,12 +92,12 @@ Each fixture runs as a short scenario, with the same step semantics as the scena
    - `accepted`: each flag in `flags` evaluates as a boolean as listed. Pass the opposite of the listed value as the
      default; for a `DISABLED` flag pass any default and expect it back with reason `DISABLED` and no error code. Each key in `absent`
      gives `FLAG_NOT_FOUND`. Without a `rollout` entry, evaluate with no targeting key.
-     A flag listed as `rollout: N` is the flag of `vectors/rollout.json`, rolled out to N. Evaluate it once with each
-     vector's `targetingKey`, passing the opposite of `expect[N]` as the default, and expect that variant, `true` for
+     A flag listed as `rollout: N` is one of the flags in `vectors/rollout.json`, rolled out to N. Evaluate it once with
+     each of that flag's vectors' `targetingKey`, passing the opposite of `expect[N]` as the default, and expect that variant, `true` for
      `on` and `false` for `off`, with reason `TARGETING_MATCH` and no error code. Evaluate it once with each `keyless`
      context, passing `true` as the default, and expect `false`, variant `off` and reason `DEFAULT` with no error code.
-     When `vectors/rollout-10000.json` lists N in `shares`, evaluate it with each of its keys the same way, against the
-     same provider: one fresh provider per fixture, not per key.
+     When it is the flag of `vectors/rollout-10000.json` and that file lists N in `shares`, evaluate it with each of its
+     keys the same way, against the same provider: one fresh provider per fixture, not per key.
    - `rejected`: every flag in base evaluates as it did before, the status is still `READY`, since one failed poll
      does not make a provider `STALE`, and the lines logged at `info` or above since `start` are exactly one
      `file-rejected` at `warn`. The status check needs `status` and the log check needs `logs`.
