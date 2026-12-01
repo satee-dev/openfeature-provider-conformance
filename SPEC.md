@@ -305,6 +305,8 @@ At 0 and 100 the app writes plain flags (see Checking a file), so keyless caller
 99 and `on` at 100: going from 99% to 100% switches them on, going from 0% to 1% leaves them off. Source: owner
 decision, 2026-12-02.
 
+Held flags are served the same way while the provider is `STALE` or `ERROR`. Source: owner.
+
 ### Rollout bucketing
 
 Source: owner decision, 2026-12-02, for this whole section.
@@ -337,7 +339,8 @@ What follows from it:
 
 - A key always lands in the same bucket for a given flag, in every provider and process.
 - Raising N only adds keys: a key `on` at N is `on` at every higher share. Lowering N only removes them.
-- The flag key is part of the input, so two flags at the same share are `on` for different, independent sets of keys.
+- The flag key is part of the input, so two flags at the same share are `on` for independent sets of keys, not the
+  same ones.
 - About N% of keys are `on`, not exactly N%. For the fixtures' flag `rollout-4` and the keys `user-00000` to
   `user-09999`, 1,002 are `on` at 10% and 4,994 at 50%, and the count is within 0.36 points of N at every share from
   0 to 100. That holds for this pair, not for every flag: for arbitrary flag keys on the same 10,000 keys, about one in
@@ -347,8 +350,6 @@ This is the bucketing of flagd's `fractional` shorthand since flagd 0.19.0, and 
 flagd-core releases hashed other inputs and give different buckets, and flagd-core has changed its bucketing in two
 major versions, so this page, not flagd, defines the buckets. A provider that evaluates with a flagd library passes the
 rollout vectors with the version it pins and checks them again when it upgrades.
-
-Held flags are served the same way while the provider is `STALE` or `ERROR`. Source: owner.
 
 ## Logging
 
