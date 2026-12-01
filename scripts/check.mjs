@@ -298,17 +298,29 @@ function checkFlagVectors(where, flag, vectors) {
 const onSet = (vectors, share) => new Set(vectors.filter((v) => v.expect[share] === "on").map((v) => v.id));
 const isSubset = (a, b) => [...a].every((id) => b.has(id));
 
-// A provider that leaves the flag key out of the bucketing gives every flag at one share the same on-set. Neither
-// set holding the other means each flag is on for some key the other is off for, which such a provider cannot match.
-function failUnlessFlagsBucketApart(path, flags) {
+const isPartialShare = (share) => share > 0 && share < 100;
+
+const rollsOutBoth = (fixture, a, b, share) =>
+  fixture.expect === "accepted" && fixture.flags[a]?.rollout === share && fixture.flags[b]?.rollout === share;
+
+// A provider that leaves the flag key out of the bucketing gives every flag at one share the same on-set, and one
+// that reuses a result across flags shows it only when one provider evaluates both. At 0 and 100 every provider
+// agrees, so only shares between them can tell two flags apart.
+function failUnlessFlagsBucketApart(path, flags, manifest) {
   for (let i = 0; i < flags.length; i++) {
     for (let j = i + 1; j < flags.length; j++) {
       const [a, b] = [flags[i], flags[j]];
-      for (const share of Object.keys(a.vectors[0].expect)) {
-        if (!(share in b.vectors[0].expect)) continue;
+      const shares = Object.keys(a.vectors[0].expect)
+        .map(Number)
+        .filter((share) => isPartialShare(share) && String(share) in b.vectors[0].expect);
+      if (shares.length === 0) fail(path, `${a.flag} and ${b.flag} share no share between 0 and 100`);
+      for (const share of shares) {
         const [onA, onB] = [onSet(a.vectors, share), onSet(b.vectors, share)];
         if (isSubset(onA, onB) || isSubset(onB, onA)) {
           fail(path, `at ${share} the keys on for ${a.flag} and for ${b.flag} are the same or one holds the other`);
+        }
+        if (manifest && !manifest.fixtures.some((fixture) => rollsOutBoth(fixture, a.flag, b.flag, share))) {
+          fail(path, `no accepted fixture rolls out both ${a.flag} and ${b.flag} to ${share}`);
         }
       }
     }
@@ -331,7 +343,7 @@ function checkRolloutVectors(manifest) {
     }
     sharesByFlag.set(flag, checkFlagVectors(where, flag, vectors));
   }
-  failUnlessFlagsBucketApart(path, data.flags);
+  failUnlessFlagsBucketApart(path, data.flags, manifest);
   for (const context of data.keyless) {
     const needsCapability = "targetingKey" in context && typeof context.targetingKey !== "string";
     if (needsCapability !== Boolean(context.requires)) {
