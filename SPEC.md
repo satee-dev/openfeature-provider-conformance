@@ -14,8 +14,9 @@ Every constant and rule below ends with its source, or sits under a heading or t
 
 - **owner**: a promise Satee makes to its users.
 - **contract**: the flag delivery contract between the Satee app, the edge at `flags.satee.dev` and providers.
-- **owner decision, 2026-11-30**: the promises and the contract are silent; the suite proposed a rule, taken from the
-  Node provider's README or chosen for the suite, and the owner decided it on 2026-11-30.
+- **owner decision, YYYY-MM-DD**: the promises and the contract are silent; the suite proposed a rule, taken from the
+  Node provider's README or chosen for the suite, and the owner decided it on that date. A decision that reverses an
+  earlier one names it, and the earlier rule stays described next to the new one.
 
 Some cases are left **unspecified**: the suite never tests them, and a provider may handle them as it likes, as long
 as every other rule on this page still holds.
@@ -35,6 +36,8 @@ as every other rule on this page still holds.
 | Poll interval after a `429` or `503`      | the poll interval, or longer if `Retry-After` asks for it (see Retry-After) | owner decision, 2026-11-30  |
 | Poll interval after any other `5xx`       | the poll interval; `Retry-After` is not read             | owner decision, 2026-11-30  |
 | User-Agent                                | `satee-openfeature-<language>/<version>`                 | owner                                  |
+| Stale bound                               | poll interval + key-error back-off + 15 s; 80 s at the default poll interval (see Stale bound) | owner decision, 2026-12-01 |
+| Latest `STALE` after the bound passes     | 1 s                                                      | owner decision, 2026-12-01 |
 | Edge cache lifetime                       | about 60 s                                               | contract (informational, no provider behavior depends on it) |
 
 The host can set the poll interval when it creates the provider. A value that is not a positive number is
@@ -178,13 +181,14 @@ never a mix. Source: owner decision, 2026-11-30.
 
 ## Status and events
 
-Statuses follow poll outcomes. Source: owner (stale on failure, key errors slow polling); the mapping to statuses and
-error codes is an owner decision, 2026-11-30, except where marked.
+Statuses follow poll outcomes and the age of the held flags. Source: owner (stale on failure, key errors slow
+polling); when failures make the provider stale is an owner decision, 2026-12-01 (see Stale bound); the mapping to
+statuses and error codes is an owner decision, 2026-11-30, except where marked.
 
 - **Success** while `STALE` or `ERROR`: status `READY`, event `PROVIDER_READY`.
-- **Failure** while `READY`: status `STALE`, event `PROVIDER_STALE`. This happens on the first failed poll. Source:
-  owner ("on failure ... the provider reports itself stale"), confirmed by an owner decision on 2026-11-30 over a rule
-  that waited 60 s after the last successful poll.
+- **Failure** while `READY`: no change, no event; the held flags keep ageing. Source: owner decision, 2026-12-01.
+- **Held flags older than the stale bound** while `READY`: status `STALE`, event `PROVIDER_STALE` (see Stale bound).
+  Source: owner decision, 2026-12-01.
 - **Failure** while `STALE` or `ERROR`: no change, no event.
 - **Key error** (`404` or `403`) while `READY` or `STALE`: status `ERROR`, event `PROVIDER_ERROR`.
 - **Key error** while `ERROR`: no change, no event.
@@ -200,6 +204,51 @@ error codes is an owner decision, 2026-11-30, except where marked.
 - The first file a provider loads emits `PROVIDER_READY` and no `PROVIDER_CONFIGURATION_CHANGED`, also when it
   arrives after startup ended without a file. A later poll that both recovers and replaces held flags emits both
   events, in either order. Source: owner decision, 2026-11-30.
+
+### Stale bound
+
+Source: owner decision, 2026-12-01, for this whole section. It reverses the owner decision of 2026-11-30 described at
+its end.
+
+- The age of the held flags is the time since the last successful poll finished. A successful poll is a `200` whose
+  file was accepted or a `304` for the held file; the request that ends startup with a file is one. A rejected file, a
+  `304` for a rejected file, a timeout, a network error and every response the Polling table counts as a failure leave
+  the age growing.
+- The stale bound is the poll interval, plus the key-error back-off (60 s, or the poll interval if that is longer),
+  plus 15 s: 80 s at the default poll interval of 5 s.
+- While the provider is `READY`, it becomes `STALE` once the age passes the bound: no earlier than when the age reaches
+  the bound, and no later than 1 s after. Where in that second is up to the provider, and so is whether a poll that
+  succeeds or gets a key error within it is preceded by `STALE`.
+- The provider does not wait for a poll to finish to notice: the bound can pass while a request is in flight or during
+  a long `Retry-After` wait, so it keeps a timer.
+- While the provider is `STALE` or `ERROR`, the age changes nothing. Only a successful poll returns the provider to
+  `READY` from `STALE` or `ERROR`, and it starts the age again from zero.
+
+Why this value. After a successful poll, one failed poll can hold off the next success for at most:
+
+1. the poll interval, until the failing poll is sent;
+2. 5 s, the request timeout, for the failing poll to end;
+3. the key-error back-off, the longest delay before the next request, since `Retry-After` is cut to it;
+4. 5 s, the request timeout, for the next poll, which succeeds, to end.
+
+That is the poll interval + the key-error back-off + 10 s, 75 s at the default poll interval, and the age stays below
+it. The bound adds 5 s, one more request timeout, for timers that fire late in a real runtime, so one failed poll never
+makes a provider `STALE`. Without failures the age never passes the poll interval + 5 s.
+
+The host can set the poll interval, which is never shorter than 1 s (see Constants), and the longest gap one failed
+poll causes grows with it, so the bound grows too. An unbroken run of failures is reported within about two minutes of
+the last success for poll intervals up to 45 s; with a longer interval it is necessarily reported later.
+
+| Poll interval    | 1 s  | 5 s (default) | 20 s | 45 s  | 60 s  | 90 s  | 120 s |
+| ---------------- | ---- | ------------- | ---- | ----- | ----- | ----- | ----- |
+| Stale bound      | 76 s | 80 s          | 95 s | 120 s | 135 s | 195 s | 255 s |
+
+History. Before 2026-12-01 the provider became `STALE` on its first failed poll: owner ("on failure ... the provider
+reports itself stale"), confirmed by an owner decision on 2026-11-30 over a rule that waited 60 s after the last
+successful poll. The owner reversed it on 2026-12-01. Single failed polls, while the held flags were only seconds older
+than usual, made a provider flap between `STALE` and `READY`, so every host listening for `PROVIDER_STALE` would have
+had to debounce it. A retry within the failed poll was considered and not taken: it hides only a dropped connection,
+not a timeout or a `503`, and adds load when the service is struggling.
 
 ## Evaluation
 

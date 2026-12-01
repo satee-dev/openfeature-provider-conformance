@@ -1,6 +1,6 @@
 {
   "id": "poll-retry-after-long-interval",
-  "title": "With a poll interval above 60 s, Retry-After is cut to the poll interval",
+  "title": "With a poll interval above 60 s, Retry-After is cut to the poll interval, and the stale bound grows with it",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "requires": [
     "stale"
@@ -78,6 +78,133 @@
     },
     {
       "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 89999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 14999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 1001
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStatus",
       "status": "STALE",
       "requires": [
         "status"
@@ -118,36 +245,6 @@
       }
     },
     {
-      "step": "advance",
-      "ms": 89999
-    },
-    {
-      "step": "expectRequests",
-      "count": 0
-    },
-    {
-      "step": "advance",
-      "ms": 1
-    },
-    {
-      "step": "expectRequests",
-      "count": 1
-    },
-    {
-      "step": "expectEvents",
-      "events": [],
-      "requires": [
-        "events"
-      ]
-    },
-    {
-      "step": "expectLogs",
-      "lines": [],
-      "requires": [
-        "logs"
-      ]
-    },
-    {
       "step": "serve",
       "file": {
         "fixture": "valid/r42.json",
@@ -156,7 +253,7 @@
     },
     {
       "step": "advance",
-      "ms": 89999
+      "ms": 73999
     },
     {
       "step": "expectRequests",

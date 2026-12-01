@@ -1,6 +1,6 @@
 {
   "id": "poll-rejected-again",
-  "title": "The same rejected file served again is a failed poll that is not logged again",
+  "title": "The same rejected file served again is a failed poll that is not logged again and does not hold off STALE",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "requires": [
     "stale"
@@ -82,6 +82,142 @@
     },
     {
       "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "warn",
+          "category": "file-rejected"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "STATIC",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "beta-banner",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "STATIC",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 69999
+    },
+    {
+      "step": "expectRequests",
+      "count": 13
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "advance",
+      "ms": 1001
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
       "status": "STALE",
       "requires": [
         "status"
@@ -103,115 +239,9 @@
       "lines": [
         {
           "level": "warn",
-          "category": "file-rejected"
-        },
-        {
-          "level": "warn",
           "category": "stale"
         }
       ],
-      "requires": [
-        "logs"
-      ]
-    },
-    {
-      "step": "evaluate",
-      "flag": "beta-banner",
-      "type": "boolean",
-      "default": true,
-      "expect": {
-        "value": false,
-        "reason": "STATIC",
-        "variant": "off"
-      }
-    },
-    {
-      "step": "evaluate",
-      "flag": "new-checkout",
-      "type": "boolean",
-      "default": false,
-      "expect": {
-        "value": true,
-        "reason": "STATIC",
-        "variant": "on"
-      }
-    },
-    {
-      "step": "advance",
-      "ms": 5000
-    },
-    {
-      "step": "expectRequests",
-      "count": 1
-    },
-    {
-      "step": "expectStatus",
-      "status": "STALE",
-      "requires": [
-        "status"
-      ]
-    },
-    {
-      "step": "expectEvents",
-      "events": [],
-      "requires": [
-        "events"
-      ]
-    },
-    {
-      "step": "expectLogs",
-      "lines": [],
-      "requires": [
-        "logs"
-      ]
-    },
-    {
-      "step": "evaluate",
-      "flag": "beta-banner",
-      "type": "boolean",
-      "default": true,
-      "expect": {
-        "value": false,
-        "reason": "STATIC",
-        "variant": "off"
-      }
-    },
-    {
-      "step": "evaluate",
-      "flag": "new-checkout",
-      "type": "boolean",
-      "default": false,
-      "expect": {
-        "value": true,
-        "reason": "STATIC",
-        "variant": "on"
-      }
-    },
-    {
-      "step": "advance",
-      "ms": 5000
-    },
-    {
-      "step": "expectRequests",
-      "count": 1
-    },
-    {
-      "step": "expectStatus",
-      "status": "STALE",
-      "requires": [
-        "status"
-      ]
-    },
-    {
-      "step": "expectEvents",
-      "events": [],
-      "requires": [
-        "events"
-      ]
-    },
-    {
-      "step": "expectLogs",
-      "lines": [],
       "requires": [
         "logs"
       ]

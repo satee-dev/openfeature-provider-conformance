@@ -29,9 +29,9 @@ Whether a seam is public or test-only is the provider's call. The harness needs 
 - **Point requests at a fake server.** A base URL option or a transport the harness replaces. The fake server sees
   the method, path and headers of each request and answers as the scenario says.
 - **Control time.** Every timer the provider uses runs on a clock the harness drives: the startup wait, the retry, the
-  poll interval, the slower interval after a `404` or `403`, and the HTTP request timeout. The timeout must run on that
-  clock, not on the HTTP library's own timeout option: a request that hangs times out when the virtual clock passes
-  5 s, not after 5 real seconds.
+  poll interval, the slower interval after a `404` or `403`, the HTTP request timeout and the stale bound. The timeout
+  must run on that clock, not on the HTTP library's own timeout option: a request that hangs times out when the virtual
+  clock passes 5 s, not after 5 real seconds.
   The provider also reads the current time from that clock when it works out the wait an HTTP-date `Retry-After` asks
   for. The virtual clock's wall time starts at a whole second, and the fake server writes a `retryAfter` given as
   `dateInSeconds` as an IMF-fixdate that many seconds after the clock's time when it answers.
@@ -87,8 +87,9 @@ Each fixture runs as a short scenario, with the same step semantics as the scena
    - `accepted`: each flag in `flags` evaluates as a boolean as listed. Pass the opposite of the listed value as the
      default; for a `DISABLED` flag pass any default and expect it back with reason `DISABLED` and no error code. Each key in `absent`
      gives `FLAG_NOT_FOUND`.
-   - `rejected`: every flag in base evaluates as it did before, and the status is `STALE`. A rejected fixture run goes
-     through `STALE`, so it requires `stale`; its status check also needs `status`.
+   - `rejected`: every flag in base evaluates as it did before, the status is still `READY`, since one failed poll
+     does not make a provider `STALE`, and the lines logged at `info` or above since `start` are exactly one
+     `file-rejected` at `warn`. The status check needs `status` and the log check needs `logs`.
 
 The fake server serves a fixture's bytes exactly as they are on disk, never parsed and re-serialized, since some broken
 fixtures are not JSON.

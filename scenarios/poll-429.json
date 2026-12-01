@@ -1,10 +1,7 @@
 {
   "id": "poll-429",
-  "title": "A 429 keeps the flags, reports STALE, keeps the interval, and a 304 recovers",
+  "title": "A 429 keeps the flags and the poll interval, and a 304 before the stale bound reports nothing",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
-  "requires": [
-    "stale"
-  ],
   "steps": [
     {
       "step": "serve",
@@ -74,30 +71,21 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_STALE"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
     },
     {
       "step": "expectLogs",
-      "lines": [
-        {
-          "level": "warn",
-          "category": "stale"
-        }
-      ],
+      "lines": [],
       "requires": [
         "logs"
       ]
@@ -172,23 +160,14 @@
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_READY"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
     },
     {
       "step": "expectLogs",
-      "lines": [
-        {
-          "level": "info",
-          "category": "recovered"
-        }
-      ],
+      "lines": [],
       "requires": [
         "logs"
       ]

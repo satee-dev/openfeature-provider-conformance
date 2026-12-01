@@ -2,9 +2,6 @@
   "id": "poll-missing-variant",
   "title": "A file with a flag missing a variant is rejected and the held flags stay",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
-  "requires": [
-    "stale"
-  ],
   "steps": [
     {
       "step": "serve",
@@ -82,18 +79,14 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_STALE"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
@@ -104,10 +97,6 @@
         {
           "level": "warn",
           "category": "file-rejected"
-        },
-        {
-          "level": "warn",
-          "category": "stale"
         }
       ],
       "requires": [
@@ -146,7 +135,7 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]

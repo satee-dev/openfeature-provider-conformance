@@ -2,9 +2,6 @@
   "id": "poll-retry-after-other-5xx",
   "title": "Retry-After on a 500 or 502 is not read",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
-  "requires": [
-    "stale"
-  ],
   "steps": [
     {
       "step": "serve",
@@ -75,30 +72,21 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_STALE"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
     },
     {
       "step": "expectLogs",
-      "lines": [
-        {
-          "level": "warn",
-          "category": "stale"
-        }
-      ],
+      "lines": [],
       "requires": [
         "logs"
       ]
@@ -202,23 +190,14 @@
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_READY"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
     },
     {
       "step": "expectLogs",
-      "lines": [
-        {
-          "level": "info",
-          "category": "recovered"
-        }
-      ],
+      "lines": [],
       "requires": [
         "logs"
       ]

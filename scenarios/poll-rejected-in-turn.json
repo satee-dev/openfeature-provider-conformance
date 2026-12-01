@@ -2,9 +2,6 @@
   "id": "poll-rejected-in-turn",
   "title": "Bad files A, B, A served in turn are each logged as rejected",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
-  "requires": [
-    "stale"
-  ],
   "steps": [
     {
       "step": "serve",
@@ -82,18 +79,14 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
     },
     {
       "step": "expectEvents",
-      "events": [
-        {
-          "type": "PROVIDER_STALE"
-        }
-      ],
+      "events": [],
       "requires": [
         "events"
       ]
@@ -104,10 +97,6 @@
         {
           "level": "warn",
           "category": "file-rejected"
-        },
-        {
-          "level": "warn",
-          "category": "stale"
         }
       ],
       "requires": [
@@ -153,7 +142,7 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
@@ -216,7 +205,7 @@
     },
     {
       "step": "expectStatus",
-      "status": "STALE",
+      "status": "READY",
       "requires": [
         "status"
       ]
