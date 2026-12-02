@@ -9,7 +9,8 @@ The behavior every Satee [OpenFeature](https://openfeature.dev) provider shares,
 
 `npm ci && npm run check` validates the data against the schemas and SPEC.md's rules. `npm run cross-check` evaluates
 the rollout vectors with flagd-core JS 5.0.0, the flagd library the Node provider pins, and fails on any key where it
-disagrees. CI runs both on every pull request. `npm run generate:rollout-10000` rewrites `vectors/rollout-10000.json`
+disagrees. It also hashes every path ID vector again with `shasum`, a SHA-256 independent of the one `npm run check`
+uses, and fails on any body where the two differ. CI runs both on every pull request. `npm run generate:rollout-10000` rewrites `vectors/rollout-10000.json`
 from the reference bucketing in `scripts/bucket.mjs`.
 
 ## License
