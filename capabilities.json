@@ -5,11 +5,11 @@
     "stale": "The SDK has the STALE status and the PROVIDER_STALE event.",
     "logs": "The host can supply the logger, and the harness can tell each line's level and category.",
     "non-string-targeting-key": "The host can pass a targeting key that is not a string, such as a number, to an evaluation.",
-    "request-headers": "The provider sets the request headers SPEC.md asks a server provider for, User-Agent and If-None-Match, itself. A browser provider lacks it, since the browser owns those headers.",
-    "retry-after": "The provider can read the Retry-After header of a 429 or 503. A browser provider has it only once the flag host lets page script read that header.",
-    "visibility": "The provider can tell whether the page is visible, and the harness can hide and show the page. Every browser provider has it; a server provider lacks it.",
-    "storage": "The provider keeps a copy of the flags in the browser's storage, and the harness can set what storage holds, make it fail and read the copy back. Every browser provider has it; a server provider lacks it.",
-    "development-warning": "The host can say whether a browser provider runs in development, where it warns about keys the public file lacks. Every browser provider has it; a server provider lacks it.",
-    "context": "The SDK holds one evaluation context that the host changes, as the web SDK does, and the harness can change it. Every browser provider has it; a server provider lacks it."
+    "request-headers": "The provider sets the request headers SPEC.md asks a server provider for, User-Agent and If-None-Match, itself. Every server provider has it, and so does a public-key provider that is not a browser provider. A browser provider lacks it, since the browser owns those headers.",
+    "retry-after": "The provider can read the Retry-After header of a 429 or 503. Every server provider has it, and so does a public-key provider that is not a browser provider. A browser provider has it only once the flag host lets page script read that header.",
+    "visibility": "The provider can tell whether the app it runs in is visible, for a browser provider its page, and the harness can hide and show the app. Every browser provider has it, and so does any other public-key provider whose runtime can tell whether the app is visible; a server provider lacks it.",
+    "storage": "The provider keeps a copy of the flags in the device's storage, and the harness can set what storage holds, make it fail and read the copy back. Every public-key provider has it; a server provider lacks it.",
+    "development-warning": "The host can say whether a public-key provider runs in development, where it warns about keys the public file lacks. Every public-key provider has it; a server provider lacks it.",
+    "context": "The provider follows SPEC.md's Context changes, which the web SDK's one evaluation context calls for, and the harness can change that context. Every browser provider has it; every other provider lacks it, since SPEC.md specifies context changes for the web SDK only."
   }
 }

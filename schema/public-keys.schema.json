@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/public-keys.schema.json",
   "title": "Public key vectors",
-  "description": "Each vector sets SATEE_SDK_KEY to env, or leaves it unset when env is absent, creates a browser provider with the key passed as an option, or with no key when option is absent, and starts it. A browser provider reads no environment variable, so env never changes the outcome.",
+  "description": "Each vector sets SATEE_SDK_KEY to env, or leaves it unset when env is absent, creates a public-key provider with the key passed as an option, or with no key when option is absent, and starts it. A public-key provider reads no environment variable, so env never changes the outcome.",
   "type": "object",
   "required": ["vectors"],
   "additionalProperties": false,
