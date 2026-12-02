@@ -41,17 +41,17 @@
       "$ref": "#/$defs/capabilities",
       "description": "Capabilities the whole scenario needs. A harness without one of them reports the scenario as skipped. A scenario that goes through STALE requires stale, since SPEC.md does not say what a provider without it does. The check enforces this only for scenarios with a step that expects STALE, so every scenario that goes through STALE has one."
     },
-    "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset. A browser provider is passed the public key with the same body instead, as ONBOARDING.md says." },
+    "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset. A public-key provider is passed the public key with the same body instead, as ONBOARDING.md says." },
     "page": {
       "type": "object",
-      "description": "The page a browser provider starts in. For whatever is left out, the page is visible and its storage works and holds no copy.",
+      "description": "The app a public-key provider starts in, for a browser provider its page. For whatever is left out, the app is visible and its storage works and holds no copy.",
       "additionalProperties": false,
       "minProperties": 1,
       "properties": {
-        "visibility": { "enum": ["visible", "hidden"], "description": "Whether the page is visible at start. Needs visibility." },
+        "visibility": { "enum": ["visible", "hidden"], "description": "Whether the app is visible at start. Needs visibility." },
         "storage": {
           "enum": ["available", "throws", "missing", "full"],
-          "description": "The browser's storage: it works (available, the default), every access throws as with cookies blocked or in a sandboxed frame (throws), there is none as when the browser turns it off (missing), or reads work and every write throws as when its quota is used up (full). Needs storage."
+          "description": "The device's storage: it works (available, the default), every access throws as in a browser with cookies blocked or in a sandboxed frame (throws), there is none as when a browser turns it off (missing), or reads work and every write throws as when its quota is used up (full). Needs storage."
         },
         "stored": {
           "description": "What storage holds for the provider's public key at start. Needs storage, and storage available or full.",
@@ -83,8 +83,8 @@
       "additionalProperties": false,
       "properties": {
         "pollIntervalMs": { "type": "integer", "minimum": 1 },
-        "storage": { "const": false, "description": "Turns a browser provider's stored copy off. Needs storage." },
-        "development": { "type": "boolean", "description": "Whether a browser provider runs in development, where it warns about keys the public file lacks. Left out, it does not. Needs development-warning." }
+        "storage": { "const": false, "description": "Turns a public-key provider's stored copy off. Needs storage." },
+        "development": { "type": "boolean", "description": "Whether a public-key provider runs in development, where it warns about keys the public file lacks. Left out, it does not. Needs development-warning." }
       }
     },
     "steps": {
@@ -141,7 +141,7 @@
             "properties": { "step": { "const": "advance" }, "ms": { "type": "integer", "minimum": 1 } }
           },
           {
-            "description": "The page becomes hidden (hide) or visible (show), and the provider is told as a browser tells it. Needs visibility.",
+            "description": "The app becomes hidden (hide) or visible (show), and the provider is told as its runtime tells it, a browser through the page's visibility state. Needs visibility.",
             "required": ["step"],
             "additionalProperties": false,
             "properties": { "step": { "enum": ["hide", "show"] } }
