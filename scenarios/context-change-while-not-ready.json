@@ -1,0 +1,109 @@
+{
+  "id": "context-change-while-not-ready",
+  "title": "A context change while ERROR without flags leaves the provider in ERROR, emitting PROVIDER_ERROR with PROVIDER_NOT_READY once more",
+  "requires": [
+    "context"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "status": 500
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY",
+          "optional": true
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "not-ready"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "setContext",
+      "targetingKey": "user-00040"
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "PROVIDER_NOT_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": false,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    }
+  ]
+}

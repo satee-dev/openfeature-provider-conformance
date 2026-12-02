@@ -1,0 +1,85 @@
+{
+  "id": "storage-full",
+  "title": "Where storage cannot be written, the provider still starts from the stored copy, keeps working and logs nothing about it",
+  "requires": [
+    "storage"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "page": {
+    "storage": "full",
+    "stored": {
+      "fixture": "valid/r41.json",
+      "ageMs": 60000
+    }
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        },
+        {
+          "type": "PROVIDER_CONFIGURATION_CHANGED",
+          "flagsChanged": [
+            "beta-banner",
+            "new-checkout"
+          ]
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "expectStorage",
+      "fixture": "valid/r41.json"
+    }
+  ]
+}

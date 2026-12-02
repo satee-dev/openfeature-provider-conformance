@@ -12,7 +12,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["status", "events", "stale", "logs", "non-string-targeting-key"] }
+      "items": { "enum": ["status", "events", "stale", "logs", "non-string-targeting-key", "request-headers", "retry-after", "visibility", "storage", "development-warning", "context"] }
     },
     "etag": { "type": "string", "pattern": "^\"[\\x21\\x23-\\x7e]+\"$" },
     "headerValue": {
@@ -41,11 +41,51 @@
       "$ref": "#/$defs/capabilities",
       "description": "Capabilities the whole scenario needs. A harness without one of them reports the scenario as skipped. A scenario that goes through STALE requires stale, since SPEC.md does not say what a provider without it does. The check enforces this only for scenarios with a step that expects STALE, so every scenario that goes through STALE has one."
     },
-    "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset." },
+    "sdkKey": { "type": "string", "description": "Passed to the provider as its key option. SATEE_SDK_KEY is unset. A browser provider is passed the public key with the same body instead, as ONBOARDING.md says." },
+    "page": {
+      "type": "object",
+      "description": "The page a browser provider starts in. For whatever is left out, the page is visible and its storage works and holds no copy.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "visibility": { "enum": ["visible", "hidden"], "description": "Whether the page is visible at start. Needs visibility." },
+        "storage": {
+          "enum": ["available", "throws", "missing", "full"],
+          "description": "The browser's storage: it works (available, the default), every access throws as with cookies blocked or in a sandboxed frame (throws), there is none as when the browser turns it off (missing), or reads work and every write throws as when its quota is used up (full). Needs storage."
+        },
+        "stored": {
+          "description": "What storage holds for the provider's public key at start. Needs storage, and storage available or full.",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "A copy of this fixture's bytes, saved ageMs before start on the virtual clock.",
+              "required": ["fixture", "ageMs"],
+              "additionalProperties": false,
+              "properties": {
+                "fixture": { "type": "string", "description": "A path under fixtures/flag-files/." },
+                "ageMs": { "type": "integer", "minimum": 0 },
+                "body": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{24}$", "description": "The copy belongs to the public key with this body, one vectors/public-path-ids.json lists, rather than to the provider's own." }
+              }
+            },
+            {
+              "type": "object",
+              "description": "An entry where the provider keeps its copy that is not in the provider's format.",
+              "required": ["unreadable"],
+              "additionalProperties": false,
+              "properties": { "unreadable": { "const": true } }
+            }
+          ]
+        }
+      }
+    },
     "options": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "pollIntervalMs": { "type": "integer", "minimum": 1 } }
+      "properties": {
+        "pollIntervalMs": { "type": "integer", "minimum": 1 },
+        "storage": { "const": false, "description": "Turns a browser provider's stored copy off. Needs storage." },
+        "development": { "type": "boolean", "description": "Whether a browser provider runs in development, where it warns about keys the public file lacks. Left out, it does not. Needs development-warning." }
+      }
     },
     "steps": {
       "type": "array",
@@ -53,10 +93,10 @@
       "items": {
         "type": "object",
         "required": ["step"],
-        "properties": { "step": { "enum": ["serve", "start", "advance", "expectStartup", "expectRequests", "evaluate", "expectStatus", "expectEvents", "expectLogs"] } },
+        "properties": { "step": { "enum": ["serve", "start", "advance", "hide", "show", "setContext", "expectStartup", "expectStorage", "expectRequests", "evaluate", "expectStatus", "expectEvents", "expectLogs"] } },
         "oneOf": [
           {
-            "description": "From now on the server answers every request this way, until the next serve. A file is answered 304 with no body when the request's If-None-Match equals its ETag, otherwise 200 with the fixture's bytes, its ETag and Content-Type: application/json. A status is answered with that code and an empty body, and with a Retry-After header when retryAfter is given. Hang accepts the request and never answers.",
+            "description": "From now on the server answers every request this way, until the next serve. A file is answered 304 with no body when the request's If-None-Match equals its ETag, otherwise 200 with the fixture's bytes, its ETag and Content-Type: application/json. A status is answered with that code and an empty body, and with a Retry-After header when retryAfter is given. Hang accepts the request and never answers. To a browser provider the ETag header is left out, and a harness without retry-after sends no Retry-After header.",
             "required": ["step"],
             "additionalProperties": false,
             "properties": {
@@ -101,13 +141,37 @@
             "properties": { "step": { "const": "advance" }, "ms": { "type": "integer", "minimum": 1 } }
           },
           {
+            "description": "The page becomes hidden (hide) or visible (show), and the provider is told as a browser tells it. Needs visibility.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": { "step": { "enum": ["hide", "show"] } }
+          },
+          {
+            "description": "The copy the provider keeps in storage now holds exactly this fixture's bytes, saved ageMs ago on the virtual clock when ageMs is given, or there is none (absent). Needs storage.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": {
+              "step": { "const": "expectStorage" },
+              "fixture": { "type": "string", "description": "A path under fixtures/flag-files/." },
+              "ageMs": { "type": "integer", "minimum": 0 },
+              "absent": { "const": true }
+            },
+            "oneOf": [{ "required": ["fixture"], "properties": { "fixture": true, "absent": false } }, { "required": ["absent"], "properties": { "absent": true, "fixture": false, "ageMs": false } }]
+          },
+          {
+            "description": "Set the evaluation context the SDK holds to one with this targeting key, or with none when targetingKey is left out, as the host does when its visitor changes. Needs context.",
+            "required": ["step"],
+            "additionalProperties": false,
+            "properties": { "step": { "const": "setContext" }, "targetingKey": { "type": "string" } }
+          },
+          {
             "description": "Whether startup has ended, that is whether the call that hands the provider to the SDK and waits for it has returned.",
             "required": ["step", "completed"],
             "additionalProperties": false,
             "properties": { "step": { "const": "expectStartup" }, "completed": { "type": "boolean" } }
           },
           {
-            "description": "The requests the server received since the previous expectRequests (or since start): exactly count, or between min and max. Every one of them matches each. Header names are case-insensitive.",
+            "description": "The requests the server received since the previous expectRequests (or since start): exactly count, or between min and max. Every one of them matches each. Header names are case-insensitive. headers and absentHeaders need request-headers; a harness without it still checks the count and path, and reports the header part as skipped.",
             "required": ["step"],
             "additionalProperties": false,
             "properties": {
@@ -159,7 +223,7 @@
             "properties": { "step": { "const": "expectStatus" }, "status": { "$ref": "#/$defs/status" }, "requires": { "$ref": "#/$defs/capabilities" } }
           },
           {
-            "description": "The events delivered since the previous expectEvents (or since start), in any order. An optional event may or may not have been delivered; every other one was delivered exactly once, and no event outside the list was. Details left out of an entry are not compared, except that errorCode is compared when given and flagsChanged as a set.",
+            "description": "The events delivered since the previous expectEvents (or since start), in any order. An optional event may or may not have been delivered; every other one was delivered exactly once, and no event outside the list was. Only the four event types below are compared; others an SDK emits, such as the web SDK's PROVIDER_CONTEXT_CHANGED, are not. Details left out of an entry are not compared, except that errorCode is compared when given and flagsChanged as a set.",
             "required": ["step", "events", "requires"],
             "additionalProperties": false,
             "properties": {
@@ -195,7 +259,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "level": { "enum": ["info", "warn", "error"] },
-                    "category": { "enum": ["not-ready", "key-not-found", "request-refused", "stale", "file-rejected", "recovered"] }
+                    "category": { "enum": ["not-ready", "key-not-found", "request-refused", "stale", "file-rejected", "recovered", "flag-not-public"] }
                   }
                 }
               },

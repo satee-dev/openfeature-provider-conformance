@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/public-keys.schema.json",
+  "title": "Public key vectors",
+  "description": "Each vector sets SATEE_SDK_KEY to env, or leaves it unset when env is absent, creates a browser provider with the key passed as an option, or with no key when option is absent, and starts it. A browser provider reads no environment variable, so env never changes the outcome.",
+  "type": "object",
+  "required": ["vectors"],
+  "additionalProperties": false,
+  "properties": {
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "expect"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "option": { "type": "string" },
+          "env": { "type": "string" },
+          "expect": {
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "The provider starts and its first request asks for this path.",
+                "required": ["outcome", "path"],
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": { "const": "accepted" },
+                  "path": { "type": "string", "pattern": "^/v2/[0-9a-f]{32}/flags\\.json$" }
+                }
+              },
+              {
+                "type": "object",
+                "description": "Creating and starting the provider raise nothing, it never sends a request, and it refuses the key with one of these categories.",
+                "required": ["outcome", "errors"],
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": { "const": "refused" },
+                  "errors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "enum": ["missing", "server-key", "invalid"] }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

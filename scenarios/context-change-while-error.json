@@ -1,0 +1,145 @@
+{
+  "id": "context-change-while-error",
+  "title": "A context change while ERROR with held flags leaves the provider in ERROR, emitting PROVIDER_ERROR with GENERAL once more",
+  "requires": [
+    "context"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/rollout-10.json",
+        "etag": "\"rollout-10\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "status": 404
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "GENERAL"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "key-not-found"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "setContext",
+      "targetingKey": "user-00040"
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "GENERAL"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "rollout-4",
+      "type": "boolean",
+      "default": false,
+      "targetingKey": "user-00040",
+      "expect": {
+        "value": true,
+        "reason": "TARGETING_MATCH",
+        "variant": "on"
+      }
+    }
+  ]
+}

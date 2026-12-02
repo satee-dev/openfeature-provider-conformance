@@ -1,0 +1,155 @@
+{
+  "id": "visibility-hidden-during-request",
+  "title": "A request that times out while the page is hidden still sets when the next poll is due, and showing the page earlier does not bring it forward",
+  "requires": [
+    "visibility"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "hang": true
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "hide"
+    },
+    {
+      "step": "advance",
+      "ms": 5000
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 2000
+    },
+    {
+      "step": "show"
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 2999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    }
+  ]
+}

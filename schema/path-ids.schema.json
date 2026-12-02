@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/satee-dev/satee-openfeature-provider-conformance/schema/path-ids.schema.json",
   "title": "Path ID vectors",
-  "description": "A key body and the path ID and flag file path it gives.",
+  "description": "A key body and the path ID and flag file path it gives. vectors/path-ids.json hashes the body under the server key's label and vectors/public-path-ids.json under the public key's, as SPEC.md says.",
   "type": "object",
   "required": ["vectors"],
   "additionalProperties": false,

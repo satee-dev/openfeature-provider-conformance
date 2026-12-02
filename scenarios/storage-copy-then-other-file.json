@@ -1,0 +1,84 @@
+{
+  "id": "storage-copy-then-other-file",
+  "title": "The first file from the network replaces a stored copy's flags, names the keys that differ, and is stored",
+  "requires": [
+    "storage"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "page": {
+    "stored": {
+      "fixture": "valid/r42.json",
+      "ageMs": 60000
+    }
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r43.json",
+        "etag": "\"r43\""
+      }
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        },
+        {
+          "type": "PROVIDER_CONFIGURATION_CHANGED",
+          "flagsChanged": [
+            "beta-banner",
+            "dark-mode"
+          ]
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "dark-mode",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": false,
+        "reason": "STATIC",
+        "variant": "off"
+      }
+    },
+    {
+      "step": "expectStorage",
+      "fixture": "valid/r43.json"
+    }
+  ]
+}

@@ -3,7 +3,8 @@
   "title": "With a poll interval above 60 s, Retry-After is cut to the poll interval, and the stale bound grows with it",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "requires": [
-    "stale"
+    "stale",
+    "retry-after"
   ],
   "options": {
     "pollIntervalMs": 90000

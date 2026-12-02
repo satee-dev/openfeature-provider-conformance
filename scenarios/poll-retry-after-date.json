@@ -1,6 +1,9 @@
 {
   "id": "poll-retry-after-date",
   "title": "A 503 with Retry-After as an HTTP-date delays the next poll until that date",
+  "requires": [
+    "retry-after"
+  ],
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "steps": [
     {

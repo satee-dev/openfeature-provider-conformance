@@ -1,0 +1,248 @@
+{
+  "vectors": [
+    {
+      "id": "public-key-passed",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "accepted",
+        "path": "/v2/c51592ec9a9486ce36157ffb2d31d0e8/flags.json"
+      }
+    },
+    {
+      "id": "other-public-key",
+      "option": "satee_client_9xKmP2qRsT4uVwXyZaBcDeFg",
+      "expect": {
+        "outcome": "accepted",
+        "path": "/v2/8646289850c582b5ec038866a5a07d23/flags.json"
+      }
+    },
+    {
+      "id": "no-key",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "missing"
+        ]
+      }
+    },
+    {
+      "id": "empty-key-passed",
+      "option": "",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "missing"
+        ]
+      }
+    },
+    {
+      "id": "public-key-only-in-env",
+      "env": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "missing"
+        ]
+      }
+    },
+    {
+      "id": "passed-key-with-other-env",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "env": "satee_client_9xKmP2qRsT4uVwXyZaBcDeFg",
+      "expect": {
+        "outcome": "accepted",
+        "path": "/v2/c51592ec9a9486ce36157ffb2d31d0e8/flags.json"
+      }
+    },
+    {
+      "id": "whitespace-only-key",
+      "option": "   ",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "server-key-passed",
+      "option": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "server-key"
+        ]
+      }
+    },
+    {
+      "id": "other-server-key",
+      "option": "satee_server_9xKmP2qRsT4uVwXyZaBcDeFg",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "server-key"
+        ]
+      }
+    },
+    {
+      "id": "server-key-with-short-body",
+      "option": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "server-key"
+        ]
+      }
+    },
+    {
+      "id": "server-key-with-leading-space",
+      "option": " satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "prefix-abbreviated",
+      "option": "satee_cli_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "prefix-upper-case",
+      "option": "SATEE_CLIENT_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "prefix-without-satee",
+      "option": "client_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-without-prefix",
+      "option": "7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-23-characters",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-25-characters",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6a",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-with-zero",
+      "option": "satee_client_0Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-with-capital-o",
+      "option": "satee_client_ORq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-with-capital-i",
+      "option": "satee_client_IRq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-with-lower-l",
+      "option": "satee_client_lRq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "body-with-punctuation",
+      "option": "satee_client_7Rq2mXv9-pL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "leading-space",
+      "option": " satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "trailing-space",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6 ",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    },
+    {
+      "id": "trailing-newline",
+      "option": "satee_client_7Rq2mXv9KpL4nTz8WbY3cHd6\n",
+      "expect": {
+        "outcome": "refused",
+        "errors": [
+          "invalid"
+        ]
+      }
+    }
+  ]
+}

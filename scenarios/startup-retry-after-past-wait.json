@@ -1,6 +1,9 @@
 {
   "id": "startup-retry-after-past-wait",
   "title": "A Retry-After past the startup wait sends no retry within startup, and the first poll waits for it",
+  "requires": [
+    "retry-after"
+  ],
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "steps": [
     {

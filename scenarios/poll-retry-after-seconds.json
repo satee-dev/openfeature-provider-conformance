@@ -1,6 +1,9 @@
 {
   "id": "poll-retry-after-seconds",
   "title": "A 429 with Retry-After in seconds delays the next poll by that many seconds",
+  "requires": [
+    "retry-after"
+  ],
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "steps": [
     {

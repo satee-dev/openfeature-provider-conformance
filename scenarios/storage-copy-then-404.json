@@ -1,0 +1,99 @@
+{
+  "id": "storage-copy-then-404",
+  "title": "A 404 after starting from a stored copy is a key error that keeps the flags and removes the copy",
+  "requires": [
+    "storage"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "page": {
+    "stored": {
+      "fixture": "valid/r42.json",
+      "ageMs": 60000
+    }
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "status": 404
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "ERROR",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        },
+        {
+          "type": "PROVIDER_ERROR",
+          "errorCode": "GENERAL"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "error",
+          "category": "key-not-found"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "new-checkout",
+      "type": "boolean",
+      "default": false,
+      "expect": {
+        "value": true,
+        "reason": "STATIC",
+        "variant": "on"
+      }
+    },
+    {
+      "step": "expectStorage",
+      "absent": true
+    },
+    {
+      "step": "advance",
+      "ms": 59999
+    },
+    {
+      "step": "expectRequests",
+      "count": 0
+    },
+    {
+      "step": "advance",
+      "ms": 1
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    }
+  ]
+}

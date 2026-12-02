@@ -5,7 +5,10 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 
-const TABLES = [{ path: "vectors/path-ids.json", label: "satee-flags-v1:" }];
+const TABLES = [
+  { path: "vectors/path-ids.json", label: "satee-flags-v1:" },
+  { path: "vectors/public-path-ids.json", label: "satee-public-flags-v1:" },
+];
 
 // shasum is Perl's Digest::SHA, a SHA-256 written apart from the OpenSSL code behind node:crypto, which check.mjs uses.
 const sha256Hex = (text) => execFileSync("shasum", ["-a", "256"], { input: text }).toString().split(" ")[0];

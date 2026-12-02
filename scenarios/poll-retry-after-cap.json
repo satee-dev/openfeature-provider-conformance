@@ -3,7 +3,8 @@
   "title": "A Retry-After beyond 60 s, in either form, waits only 60 s, and the stale bound passes during the wait",
   "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
   "requires": [
-    "stale"
+    "stale",
+    "retry-after"
   ],
   "steps": [
     {

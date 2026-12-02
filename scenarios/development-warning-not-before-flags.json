@@ -1,0 +1,117 @@
+{
+  "id": "development-warning-not-before-flags",
+  "title": "No warning while the provider holds no flags yet, and one once a file without the key arrives",
+  "requires": [
+    "development-warning",
+    "logs"
+  ],
+  "sdkKey": "satee_server_7Rq2mXv9KpL4nTz8WbY3cHd6",
+  "options": {
+    "development": true
+  },
+  "steps": [
+    {
+      "step": "serve",
+      "status": 500
+    },
+    {
+      "step": "start"
+    },
+    {
+      "step": "expectRequests",
+      "count": 1,
+      "each": {
+        "path": "/v2/b0c0c965477220edb232a9cabcfb54fc/flags.json"
+      }
+    },
+    {
+      "step": "expectStartup",
+      "completed": false
+    },
+    {
+      "step": "evaluate",
+      "flag": "dark-mode",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": true,
+        "reason": "ERROR",
+        "errorCode": "PROVIDER_NOT_READY"
+      }
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "serve",
+      "file": {
+        "fixture": "valid/r42.json",
+        "etag": "\"r42\""
+      }
+    },
+    {
+      "step": "advance",
+      "ms": 1000
+    },
+    {
+      "step": "expectRequests",
+      "count": 1
+    },
+    {
+      "step": "expectStartup",
+      "completed": true
+    },
+    {
+      "step": "expectStatus",
+      "status": "READY",
+      "requires": [
+        "status"
+      ]
+    },
+    {
+      "step": "expectEvents",
+      "events": [
+        {
+          "type": "PROVIDER_READY"
+        }
+      ],
+      "requires": [
+        "events"
+      ]
+    },
+    {
+      "step": "expectLogs",
+      "lines": [],
+      "requires": [
+        "logs"
+      ]
+    },
+    {
+      "step": "evaluate",
+      "flag": "dark-mode",
+      "type": "boolean",
+      "default": true,
+      "expect": {
+        "value": true,
+        "reason": "ERROR",
+        "errorCode": "FLAG_NOT_FOUND"
+      }
+    },
+    {
+      "step": "expectLogs",
+      "lines": [
+        {
+          "level": "warn",
+          "category": "flag-not-public"
+        }
+      ],
+      "requires": [
+        "logs"
+      ]
+    }
+  ]
+}

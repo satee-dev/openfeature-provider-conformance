@@ -3,6 +3,10 @@
 This is what every Satee OpenFeature provider does, whatever its language. The vectors, fixtures and scenarios in
 this repository check it, and where they and this page disagree, this page is right and the data has a bug.
 
+There are two kinds of provider. A server provider reads an environment's flag file with its server key. A browser
+provider runs in web pages on the OpenFeature web SDK and reads the environment's public file with its public key.
+Every rule on this page holds for both, except where Browser providers says otherwise.
+
 Terms come from the [OpenFeature specification](https://openfeature.dev/specification/): provider statuses
 (`NOT_READY`, `READY`, `STALE`, `ERROR`, `FATAL`), provider events (`PROVIDER_READY`, `PROVIDER_STALE`,
 `PROVIDER_ERROR`, `PROVIDER_CONFIGURATION_CHANGED`), event details (`errorCode`, `flagsChanged`), resolution reasons
@@ -36,15 +40,19 @@ as every other rule on this page still holds.
 | Poll interval after a `404` or `403`      | 60 s, or the poll interval if that is longer             | owner (60 s); owner decision, 2026-11-30 (the longer interval) |
 | Poll interval after a `429` or `503`      | the poll interval, or longer if `Retry-After` asks for it (see Retry-After) | owner decision, 2026-11-30  |
 | Poll interval after any other `5xx`       | the poll interval; `Retry-After` is not read             | owner decision, 2026-11-30  |
-| User-Agent                                | `satee-openfeature-<language>/<version>`                 | owner                                  |
+| User-Agent                                | `satee-openfeature-<language>/<version>`; none from a browser provider | owner; owner decision, 2026-12-02 (none from a browser provider) |
 | Stale bound                               | poll interval + key-error back-off + 15 s; 80 s at the default poll interval (see Stale bound) | owner decision, 2026-12-01 |
 | Latest `STALE` after the bound passes     | 1 s                                                      | owner decision, 2026-12-01 |
+| Earliest `STALE` after a page is shown or starts from a stored copy | 5 s (browser providers, see Visibility and The stored copy) | owner decision, 2026-12-02 |
+| Oldest stored copy a browser starts from  | under 7 days (see The stored copy)                       | owner decision, 2026-12-02 |
 | Edge cache lifetime                       | about 60 s                                               | contract (informational, no provider behavior depends on it) |
 
 The host can set the poll interval when it creates the provider. A value that is not a positive number is
 unspecified. Source: owner decision, 2026-11-30.
 
 ## The key
+
+This section is about a server provider's key. A browser provider's is under The public key.
 
 - The key is `satee_server_` followed by 24 base58 characters (`123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`).
   The 24 characters are the key's body. Source: contract.
@@ -216,8 +224,9 @@ statuses and error codes is an owner decision, 2026-11-30, except where marked.
 - **No file at the end of startup**: status `ERROR`, event `PROVIDER_ERROR`.
 - `PROVIDER_ERROR` carries `errorCode` `PROVIDER_NOT_READY` while the provider holds no flags, and `GENERAL` while it
   serves held flags.
-- The provider never enters `FATAL`; it keeps polling, so a key that starts working again needs no restart.
-  Source: owner (never takes the host down, keeps trying).
+- The provider never enters `FATAL` for anything a poll or the network does; it keeps polling, so a key that starts
+  working again needs no restart. Source: owner (never takes the host down, keeps trying). A server provider never
+  enters `FATAL` at all; a browser provider enters it only when it refuses its key (see The public key).
 - **Flags changed**: when an accepted file replaces held flags, the provider emits `PROVIDER_CONFIGURATION_CHANGED`
   with `flagsChanged` listing, in any order, every key:
   - that was added or removed;
@@ -288,6 +297,7 @@ the provider.
 
 | Case                                                                               | Value             | Variant           | Reason            | Error code           |
 | ---------------------------------------------------------------------------------- | ----------------- | ----------------- | ----------------- | -------------------- |
+| browser provider that refused its key (see The public key)                         | caller's default  | none              | `ERROR`           | `PROVIDER_FATAL`     |
 | no flags held (before startup ends, or none loaded yet)                            | caller's default  | none              | `ERROR`           | `PROVIDER_NOT_READY` |
 | flag absent from the held file                                                     | caller's default  | none              | `ERROR`           | `FLAG_NOT_FOUND`     |
 | flag with `state: "DISABLED"`, any type                                            | caller's default  | none              | `DISABLED`        | none                 |
@@ -297,7 +307,7 @@ the provider.
 | plain flag asked for as boolean                                                    | the variant value | `on` or `off`     | `STATIC`          | none                 |
 
 Sources: owner (missing flags and type mismatches return the standard errors with the caller's default); owner decision,
-2026-11-30 (the `PROVIDER_NOT_READY` and `DISABLED` rows, and `STATIC`, the reason flagd gives a flag without
+2026-12-02 (the `PROVIDER_FATAL` row); owner decision, 2026-11-30 (the `PROVIDER_NOT_READY` and `DISABLED` rows, and `STATIC`, the reason flagd gives a flag without
 targeting); owner decision, 2026-12-02 (the two rolled-out rows).
 
 `TARGETING_MATCH` is what flagd gives any targeting result. A caller without a usable targeting key gets the flag's
@@ -374,6 +384,11 @@ Source: owner decision, 2026-11-30, except where marked.
 | `stale`           | `warn`  | the status becomes `STALE`                                                               |
 | `file-rejected`   | `warn`  | a `200` file is rejected, unless it is the rejected file served again (see Polling)      |
 | `recovered`       | `info`  | the status returns to `READY` from `STALE` or `ERROR`                                    |
+| `key-refused`     | `error` | a browser provider refuses its key (see The public key)                                  |
+| `flag-not-public` | `warn`  | a browser provider in development first evaluates a key its file lacks (see Missing-flag warning) |
+
+The `key-refused` and `flag-not-public` categories are an owner decision, 2026-12-02, and the warning itself an owner
+promise (a warning in development that the flag may not be public).
 
 A `404` or `403` that arrives while the provider is already in `ERROR` for another reason is logged even though the
 status and events do not change, so the host learns the key is the problem. The provider is in `ERROR` for the last
@@ -388,3 +403,145 @@ owner decision, 2026-11-30 (the last-four hint).
 
 The category is not part of the line's wording, and the suite never checks wording. How a harness tells a line's
 category is up to the harness and its provider.
+
+## Browser providers
+
+A browser provider follows every rule above, except where this section replaces one. Checking a file, Evaluation and
+Rollout bucketing hold unchanged, so a browser provider gives the same value, variant and reason as a server provider
+for every flag and targeting key. Source: owner (bucketing a visitor exactly as the server providers would).
+
+### The public key
+
+- A public key is `satee_client_` followed by 24 base58 characters, from the same alphabet as a server key. The 24
+  characters are the key's body. Source: contract.
+- The host passes the key as an option when it creates the provider. A browser provider reads no environment variable.
+  Source: owner decision, 2026-12-02.
+- A browser provider accepts only a public key. Nothing is trimmed. Anything else is refused, in one of three
+  categories, which a harness must be able to tell apart: `missing` (no key, or an empty one), `server-key` (starts
+  with `satee_server_`) and `invalid` (anything else that is not a public key). Source: owner (a server key is refused
+  with a clear error); the categories are an owner decision, 2026-12-02.
+- A refused key is never thrown into the app. Creating the provider, handing it to the SDK and waiting for it all
+  return normally. Instead the provider:
+  1. logs one line in category `key-refused` at `error`, in development and in production alike, saying what is wrong
+     and what to do. For a server key it says that a server key reads every flag and must never be in browser code,
+     and points to the public key. Like every line, it never contains the key;
+  2. sends no request, then or later;
+  3. ends startup at once;
+  4. enters `FATAL` and emits `PROVIDER_ERROR` with `errorCode` `PROVIDER_FATAL`. The SDK may emit `PROVIDER_READY`
+     as the wait returns; the status is `FATAL` by the time `PROVIDER_ERROR` has been delivered;
+  5. answers every evaluation from then on with the caller's default, reason `ERROR` and error code `PROVIDER_FATAL`.
+
+  Source: owner decision, 2026-12-02, for this whole list. A page often creates its provider when a module loads, where
+  an exception would break the page, and an app that awaits the provider would get a rejection instead of its
+  defaults.
+
+### The public file
+
+- A browser provider reads `<host>/v2/<path_id>/flags.json`, where `path_id` is the first 32 lowercase hex characters of
+  `SHA-256("satee-public-flags-v1:" + body)` and `body` is the public key's body. The label differs from the server
+  key's `satee-flags-v1:`, so a public file's path is never a server file's, even for two keys with the same body.
+  There is no public file under `/v1/`. Source: contract.
+- The public file is in the `/v2/` format and holds only the flags marked public in that environment, with the same
+  `metadata.revision` as its server file. An environment with no public flags serves `"flags": {}`. Source: contract.
+- A change to a flag that is not public raises the revision of the public file too, with no public flag changed. Such a
+  file is accepted with no changed keys, so it emits nothing (see Status and events). Source: contract.
+
+### Requests
+
+- A browser provider sets no request header of its own: no `User-Agent`, no `If-None-Match`, nothing else. It sends no
+  cookies or other credentials and no `Referer`, and asks the browser's HTTP cache to revalidate the file on every
+  request (the fetch cache mode `no-cache`). The request carries nothing about the visitor: no targeting key and no
+  identifier. Source: owner (plain GETs with no targeting key, cookies or identifiers); owner decision, 2026-12-02 (no
+  headers at all). A header set by page script makes the browser ask the edge first with a CORS preflight, which the
+  edge refuses, and browsers drop a `User-Agent` set by script or preflight it. The browser adds `Origin` itself, which
+  the edge accepts.
+- The browser's HTTP cache sends `If-None-Match` itself, and when the edge answers `304` it hands the provider a `200`
+  with the cached file. Page script cannot read the `ETag` header. So a browser provider sees every successful poll as
+  a `200` with a file, and judges it by its revision and flags alone: the same revision as the held file is accepted
+  with no changed keys. Source: contract.
+- A browser provider tells the latest rejected file by its body, not its `ETag`: a `200` whose body is byte for byte
+  the remembered file's is that file served again (see Polling). With bad files A, B, A served in turn, the second A is
+  logged as rejected again, even when A and B are rejected for the same reason. Source: owner decision, 2026-12-02.
+- The edge does not expose `Retry-After` to page script. Source: contract. A browser provider follows Retry-After
+  whenever page script can read the header, and while it cannot, waits the usual delay after a `429` or `503`. Source:
+  owner decision, 2026-12-02.
+
+### Visibility
+
+Source: owner (polls only while the page is visible, and catches up when it is visible again); owner decision,
+2026-12-02, for the rest of this section.
+
+- A browser provider sends polls only while the page is visible. A request in flight when the page is hidden finishes,
+  or times out, and is handled as usual; the next one waits until the page is visible.
+- When the page becomes visible, a poll that fell due while it was hidden is sent at once. One that is not due yet
+  waits for its time: the Polling table's delays still count from the end of the last request, the slower polling
+  after a `404` or `403` and Retry-After included. So a page hidden for longer than the poll interval polls as soon as
+  it is shown, and a key error still slows polling down however often the page is shown.
+- Startup runs the same whether the page is visible or not, retries included. Polling after it waits for the page to be
+  visible.
+- The provider does not become `STALE` while the page is hidden. Once the page is visible again, it becomes `STALE`
+  when the age of the held flags passes the stale bound, but no earlier than 5 s, one request timeout, after the page
+  became visible, and with the same 1 s of leeway (see Stale bound). So the poll sent on showing the page has time to
+  succeed, and switching back to a tab after more than the stale bound does not flap through `STALE`. A provider whose
+  stale timer fires more than 1 s late, as on a device waking from sleep, treats it as the page becoming visible then.
+- Where the runtime has no notion of a page being visible, the page counts as visible.
+
+### The stored copy
+
+Source: owner (starts repeat visits with the last flags it saw where browser storage allows, and falls back cleanly
+where it doesn't); owner decision, 2026-12-02, for the rest of this section.
+
+- A browser provider keeps a copy of the last file it accepted in the browser's storage, apart for each public key, and
+  starts the next page load from it. The copy is on by default. The host can turn it off with an option, and then the
+  provider neither reads nor writes storage. Some sites ask for consent before anything is stored on a device, whatever
+  it is.
+- The provider writes the copy, with the time it was saved, whenever it accepts a `200`, and at no other time. So the
+  copy is never older than the last file the provider accepted. The copy keeps the `200` body byte for byte; how it is
+  stored around that body is up to the provider.
+- At startup, a copy saved less than 7 days ago whose file passes Checking a file ends startup at once with its flags:
+  the status is `READY`, the provider emits `PROVIDER_READY`, and the host's wait returns. The first request goes out at
+  once, even while the page is hidden, as startup's would, and is handled as a poll. A copy saved 7 days ago or more is not used, so a flag switched off cannot stay on for
+  a visitor who never reaches the flag host. A copy saved later than the current time is unspecified.
+- A copy the provider cannot read, or whose file fails Checking a file, is removed, and startup runs as without one.
+- The age of the held flags from a copy counts from when it was saved, but the provider becomes `STALE` no earlier than
+  5 s after startup began, with the same 1 s of leeway (see Stale bound), as after the page becomes visible.
+- The first file from the network replaces the copy's flags whatever its revision; the revision floor in Checking a file
+  applies from the file after it. A copy outlives a reload, so a floor taken from it could hold every returning visitor
+  to old flags; a reload heals a browser provider as a restart heals a server provider. Accepting a lower revision this
+  way is logged at `debug` or not at all.
+- The first file from the network is compared with the copy's flags: it emits `PROVIDER_CONFIGURATION_CHANGED` with
+  every key that changed (see Status and events), and nothing when none did. A first file loaded without a copy still
+  emits no `PROVIDER_CONFIGURATION_CHANGED`.
+- A `404` removes the copy, since the key is wrong or its environment is gone. A `403` keeps it.
+- Where storage throws on every access or does not exist, the provider works from memory for that page. Where only
+  writes throw, it still starts from the copy and keeps working when a write fails. Either way it never throws for
+  storage and logs storage failures at `debug` or not at all.
+- The copy is the public file, the same bytes anyone with the key can fetch, and holds nothing about the visitor.
+
+### Missing-flag warning
+
+Source: owner (a warning in development that the flag may not be public); owner decision, 2026-12-02, for the details.
+
+- In development, a browser provider logs one `flag-not-public` line at `warn` the first time an evaluation finds its
+  key absent from the held file, that is when it answers `FLAG_NOT_FOUND`, once per key for the provider's life. It
+  logs none while it holds no flags, and none in production. The line names the flag, says the caller's default is
+  returned, and says the flag may not be public, which is the most likely mistake: a flag left private is missing from
+  the public file and silently returns its default.
+- The host can say whether the provider runs in development with an option. Without it, the provider follows the
+  build's development mode, where the bundler sets one, and is otherwise not in development.
+
+### Context changes
+
+Source: owner (follows the web SDK's conventions); owner decision, 2026-12-02, for the rest of this section.
+
+- The web SDK holds one evaluation context, which the host changes when its visitor changes. A browser provider reads
+  the targeting key from the context handed to each evaluation, so a context change needs no request and reloads
+  nothing. While the provider is `READY` it emits nothing for it.
+- The web SDK sets a provider's status to `READY` on every context change, whatever it was. So after a context change
+  while `STALE`, `ERROR` or `FATAL`, the provider emits that state's event once more: `PROVIDER_STALE`, or
+  `PROVIDER_ERROR` with the `errorCode` it last carried. The status is back to what it was by the time that event has
+  been delivered. This repeated event is the one exception to "no change, no event" under Status and events. Neither
+  the SDK setting `READY` nor the repeated event is logged: no `recovered` or `stale` line follows a context change.
+- For the same reason a browser provider answers every evaluation itself, in every state, as the Evaluation table and
+  The public key say, rather than relying on the SDK to answer for a provider that is not ready.
+- A context change before startup ends is unspecified.

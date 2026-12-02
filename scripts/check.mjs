@@ -42,9 +42,13 @@ function failOnRepeats(where, values) {
 const SERVER_PREFIX = "satee_server_";
 const CLIENT_PREFIX = "satee_client_";
 const SERVER_KEY = /^satee_server_[1-9A-HJ-NP-Za-km-z]{24}$/;
+const PUBLIC_KEY = /^satee_client_[1-9A-HJ-NP-Za-km-z]{24}$/;
+const SERVER_LABEL = "satee-flags-v1:";
+const PUBLIC_LABEL = "satee-public-flags-v1:";
 
-const pathFor = (body) =>
-  `/v2/${createHash("sha256").update(`satee-flags-v1:${body}`).digest("hex").slice(0, 32)}/flags.json`;
+const pathUnder = (label, body) =>
+  `/v2/${createHash("sha256").update(`${label}${body}`).digest("hex").slice(0, 32)}/flags.json`;
+const pathFor = (body) => pathUnder(SERVER_LABEL, body);
 
 function classifyKey({ option, env }) {
   const key = option ?? env;
@@ -52,6 +56,34 @@ function classifyKey({ option, env }) {
   if (key.startsWith(CLIENT_PREFIX)) return { outcome: "rejected", error: "client-key" };
   if (!SERVER_KEY.test(key)) return { outcome: "rejected", error: "invalid" };
   return { outcome: "accepted", path: pathFor(key.slice(SERVER_PREFIX.length)) };
+}
+
+function classifyPublicKey(key) {
+  if (key === undefined || key === "") return { outcome: "refused", error: "missing" };
+  if (key.startsWith(SERVER_PREFIX)) return { outcome: "refused", error: "server-key" };
+  if (!PUBLIC_KEY.test(key)) return { outcome: "refused", error: "invalid" };
+  return { outcome: "accepted", path: pathUnder(PUBLIC_LABEL, key.slice(CLIENT_PREFIX.length)) };
+}
+
+function checkPublicKeyVectors() {
+  const path = "vectors/public-keys.json";
+  const data = validate(path, "schema/public-keys.schema.json");
+  if (!data) return;
+  failOnRepeats(path, data.vectors.map((v) => v.id));
+  for (const vector of data.vectors) {
+    const where = `${path} ${vector.id}`;
+    const actual = classifyPublicKey(vector.option);
+    if (actual.outcome !== vector.expect.outcome) {
+      fail(where, `expected ${vector.expect.outcome}, the reference check says ${actual.outcome}`);
+    } else if (actual.outcome === "accepted" && actual.path !== vector.expect.path) {
+      fail(where, `path should be ${actual.path}`);
+    } else if (actual.outcome === "refused" && !vector.expect.errors.includes(actual.error)) {
+      fail(where, `the reference check says ${actual.error}, which errors does not list`);
+    }
+  }
+  for (const category of ["missing", "server-key", "invalid"]) {
+    if (!data.vectors.some((v) => v.expect.errors?.includes(category))) fail(path, `no vector is refused as ${category}`);
+  }
 }
 
 function checkKeyVectors() {
@@ -75,17 +107,27 @@ function checkKeyVectors() {
   }
 }
 
-function checkPathIdVectors() {
-  const data = validate("vectors/path-ids.json", "schema/path-ids.schema.json");
-  if (!data) return;
-  failOnRepeats("vectors/path-ids.json", data.vectors.map((v) => v.body));
+function checkPathIdVectors(path, label) {
+  const data = validate(path, "schema/path-ids.schema.json");
+  if (!data) return [];
+  failOnRepeats(path, data.vectors.map((v) => v.body));
   for (const vector of data.vectors) {
-    const expected = pathFor(vector.body);
-    if (vector.path !== expected) fail(`vectors/path-ids.json ${vector.body}`, `path should be ${expected}`);
-    if (vector.path !== `/v2/${vector.pathId}/flags.json`) {
-      fail(`vectors/path-ids.json ${vector.body}`, "path does not hold pathId");
-    }
+    const expected = pathUnder(label, vector.body);
+    if (vector.path !== expected) fail(`${path} ${vector.body}`, `path should be ${expected}`);
+    if (vector.path !== `/v2/${vector.pathId}/flags.json`) fail(`${path} ${vector.body}`, "path does not hold pathId");
   }
+  return data.vectors.map((v) => v.body);
+}
+
+// A browser harness runs every scenario with the public key of the scenario key's body, so the public table must
+// give a path for each body the server table lists.
+function checkPathIdTables() {
+  const serverBodies = checkPathIdVectors("vectors/path-ids.json", SERVER_LABEL);
+  const publicBodies = checkPathIdVectors("vectors/public-path-ids.json", PUBLIC_LABEL);
+  if (serverBodies.join() !== publicBodies.join()) {
+    fail("vectors/public-path-ids.json", "should list the bodies of vectors/path-ids.json, in the same order");
+  }
+  return new Set(publicBodies);
 }
 
 // JSON.parse keeps the last of two equal names. This reads text JSON.parse accepted and keeps the first, so a
@@ -434,8 +476,22 @@ function checkRolloutEvaluation(where, step, servedEntry) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(where, `expect should be ${JSON.stringify(expected)}`);
 }
 
+const DIGITS = /^[0-9]+$/;
+
+function retryAfterSeconds(retryAfter) {
+  if (typeof retryAfter === "object") return retryAfter.dateInSeconds;
+  return DIGITS.test(retryAfter ?? "") ? Number(retryAfter) : undefined;
+}
+
 function checkStep(where, step, scenario) {
   const { path, fixtures, entries, etags, requires } = scenario;
+  if (step.step === "expectStartup" && step.completed) scenario.usualDelayMs = scenario.pollIntervalMs;
+  if (step.step === "serve" && [429, 503].includes(step.status)) {
+    const seconds = retryAfterSeconds(step.retryAfter);
+    if (seconds * 1000 > scenario.usualDelayMs && !requires.includes("retry-after")) {
+      fail(where, "a Retry-After longer than the usual delay takes effect, so the scenario must require retry-after");
+    }
+  }
   const needed = ASSERTION_CAPABILITY[step.step];
   if (needed && !step.requires.includes(needed)) fail(where, `${step.step} must require ${needed}`);
   if (step.step === "evaluate" && "targetingKey" in step && typeof step.targetingKey !== "string") {
@@ -464,7 +520,26 @@ function checkStep(where, step, scenario) {
   }
 }
 
-function checkScenarios(manifest) {
+function checkStorage(where, scenario, fixtures) {
+  const { page = {}, options = {}, steps } = scenario;
+  const expectations = steps.filter((s) => s.step === "expectStorage");
+  const usesStorage = "storage" in page || "stored" in page || "storage" in options || expectations.length > 0;
+  if (usesStorage && !scenario.requires?.includes("storage")) fail(where, "uses storage, so the scenario must require storage");
+  if (page.stored && ["throws", "missing"].includes(page.storage)) fail(where, `storage that ${page.storage} cannot hold a copy`);
+  for (const fixture of [page.stored?.fixture, ...expectations.map((s) => s.fixture)]) {
+    if (fixture !== undefined && !fixtures.includes(fixture)) fail(where, `fixture ${fixture} is not in the flag file manifest`);
+  }
+}
+
+const STORED_COPY_LIMIT_MS = 7 * 24 * 60 * 60 * 1000;
+
+function startsFromCopy({ page, options }, entries) {
+  const stored = page?.stored;
+  if (stored?.fixture === undefined || stored.body !== undefined || options?.storage === false) return false;
+  return stored.ageMs < STORED_COPY_LIMIT_MS && entries.get(stored.fixture)?.expect === "accepted";
+}
+
+function checkScenarios(manifest, publicBodies) {
   const { capabilities } = readJson("capabilities.json");
   const schema = readJson("schema/scenarios.schema.json");
   const tags = Object.keys(capabilities).sort().join();
@@ -485,19 +560,48 @@ function checkScenarios(manifest) {
       fail(`scenarios/${file}`, "sdkKey must be a valid server key");
       continue;
     }
+    if (!publicBodies.has(scenario.sdkKey.slice(SERVER_PREFIX.length))) {
+      fail(`scenarios/${file}`, "vectors/public-path-ids.json has no path for the body of sdkKey");
+    }
+    const changesVisibility = scenario.page?.visibility !== undefined || scenario.steps.some((s) => ["hide", "show"].includes(s.step));
+    if (changesVisibility && !scenario.requires?.includes("visibility")) {
+      fail(`scenarios/${file}`, "hides or shows the page, so the scenario must require visibility");
+    }
+    checkStorage(`scenarios/${file}`, scenario, fixtures);
+    const storedBody = scenario.page?.stored?.body;
+    if (storedBody !== undefined && !publicBodies.has(storedBody)) {
+      fail(`scenarios/${file}`, "vectors/public-path-ids.json does not list the stored copy's body");
+    }
+    if (scenario.steps.some((s) => s.step === "setContext") && !scenario.requires?.includes("context")) {
+      fail(`scenarios/${file}`, "changes the context, so the scenario must require context");
+    }
+    if ("development" in (scenario.options ?? {}) && !scenario.requires?.includes("development-warning")) {
+      fail(`scenarios/${file}`, "sets development, so the scenario must require development-warning");
+    }
     if (scenario.steps.some(mentionsStale) && !scenario.requires?.includes("stale")) {
       fail(`scenarios/${file}`, "goes through STALE, so the scenario must require stale");
     }
-    const state = { path: key.path, fixtures, entries, etags: new Map(), requires: scenario.requires ?? [], served: undefined };
+    const stored = scenario.page?.stored?.fixture;
+    const state = {
+      path: key.path,
+      fixtures,
+      entries,
+      etags: new Map(),
+      requires: scenario.requires ?? [],
+      pollIntervalMs: Math.max(scenario.options?.pollIntervalMs ?? 5000, 1000),
+      usualDelayMs: 1000,
+      served: startsFromCopy(scenario, entries) ? stored : undefined,
+    };
     scenario.steps.forEach((step, index) => checkStep(`scenarios/${file} step ${index + 1}`, step, state));
   }
 }
 
 checkKeyVectors();
-checkPathIdVectors();
+checkPublicKeyVectors();
+const publicBodies = checkPathIdTables();
 const manifest = checkFlagFiles();
 checkRolloutVectors(manifest);
-checkScenarios(manifest);
+checkScenarios(manifest, publicBodies);
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
